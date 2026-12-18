@@ -1,0 +1,7 @@
+{
+  "name": "agent-fleet",
+  "owner": { "name": "3latko" },
+  "plugins": [
+    { "name": "agent-fleet", "source": "./", "description": "An orchestrator and a fleet of specialist agents for Claude Code." }
+  ]
+}

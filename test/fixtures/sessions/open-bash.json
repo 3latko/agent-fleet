@@ -1,0 +1,105 @@
+{
+  "now": "2026-12-18T12:00:00.000Z",
+  "events": [
+    {
+      "ts": "2026-12-18T11:30:00.000Z",
+      "type": "session.start",
+      "sessionId": "dddd4444-0000-4000-8000-000000000004",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_dddd4444",
+      "data": {}
+    },
+    {
+      "ts": "2026-12-18T11:31:00.000Z",
+      "type": "prompt",
+      "sessionId": "dddd4444-0000-4000-8000-000000000004",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_dddd4444",
+      "data": {
+        "prompt": "run the full suite"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:32:00.000Z",
+      "type": "tool.pre",
+      "sessionId": "dddd4444-0000-4000-8000-000000000004",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_dddd4444",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_o",
+        "description": "run tests",
+        "subagent_type": "tester"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:32:06.000Z",
+      "type": "agent.start",
+      "sessionId": "dddd4444-0000-4000-8000-000000000004",
+      "agentId": "ag-bash-1",
+      "parentId": null,
+      "agentType": "tester",
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_dddd4444",
+      "data": {}
+    },
+    {
+      "ts": "2026-12-18T11:52:00.000Z",
+      "type": "tool.pre",
+      "sessionId": "dddd4444-0000-4000-8000-000000000004",
+      "agentId": "ag-bash-1",
+      "parentId": null,
+      "agentType": "tester",
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_dddd4444",
+      "data": {
+        "tool_name": "Bash",
+        "tool_use_id": "tu_b1",
+        "command": "npm test"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:32:12.000Z",
+      "type": "agent.start",
+      "sessionId": "dddd4444-0000-4000-8000-000000000004",
+      "agentId": "ag-bash-2",
+      "parentId": null,
+      "agentType": "tester",
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_dddd4444",
+      "data": {}
+    },
+    {
+      "ts": "2026-12-18T11:40:00.000Z",
+      "type": "tool.pre",
+      "sessionId": "dddd4444-0000-4000-8000-000000000004",
+      "agentId": "ag-bash-2",
+      "parentId": null,
+      "agentType": "tester",
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_dddd4444",
+      "data": {
+        "tool_name": "Bash",
+        "tool_use_id": "tu_b2",
+        "command": "sleep 9999"
+      }
+    }
+  ],
+  "files": {}
+}

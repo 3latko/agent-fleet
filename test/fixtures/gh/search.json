@@ -1,0 +1,148 @@
+{
+  "data": {
+    "viewer": {
+      "login": "alice"
+    },
+    "rateLimit": {
+      "remaining": 4900,
+      "resetAt": "2026-12-18T12:00:00Z",
+      "cost": 1
+    },
+    "mine": {
+      "nodes": [
+        {
+          "url": "https://github.com/example-org/demo/pull/1",
+          "number": 1,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/demo/pull/2",
+          "number": 2,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/demo/pull/3",
+          "number": 3,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/demo/pull/7",
+          "number": 7,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/demo/pull/9",
+          "number": 9,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/demo/pull/11",
+          "number": 11,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        }
+      ]
+    },
+    "requested": {
+      "nodes": [
+        {
+          "url": "https://github.com/example-org/demo/pull/4",
+          "number": 4,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/demo/pull/5",
+          "number": 5,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/api/pull/6",
+          "number": 6,
+          "repository": {
+            "nameWithOwner": "example-org/api"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/api/pull/8",
+          "number": 8,
+          "repository": {
+            "nameWithOwner": "example-org/api"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        }
+      ]
+    },
+    "reviewed": {
+      "nodes": [
+        {
+          "url": "https://github.com/example-org/demo/pull/5",
+          "number": 5,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/api/pull/12",
+          "number": 12,
+          "repository": {
+            "nameWithOwner": "example-org/api"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        }
+      ]
+    },
+    "involves": {
+      "nodes": [
+        {
+          "url": "https://github.com/example-org/demo/pull/1",
+          "number": 1,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/demo/pull/4",
+          "number": 4,
+          "repository": {
+            "nameWithOwner": "example-org/demo"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        },
+        {
+          "url": "https://github.com/example-org/api/pull/10",
+          "number": 10,
+          "repository": {
+            "nameWithOwner": "example-org/api"
+          },
+          "updatedAt": "2026-12-17T09:00:00Z"
+        }
+      ]
+    }
+  }
+}

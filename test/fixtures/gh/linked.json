@@ -1,0 +1,180 @@
+[
+  {
+    "number": 3,
+    "title": "Mine: approved and green",
+    "url": "https://github.com/example-org/demo/pull/3",
+    "isDraft": false,
+    "state": "OPEN",
+    "createdAt": "2026-12-10T09:00:00Z",
+    "updatedAt": "2026-12-17T09:00:00Z",
+    "author": {
+      "__typename": "User",
+      "login": "alice"
+    },
+    "repository": {
+      "nameWithOwner": "example-org/demo"
+    },
+    "headRefName": "feature/demo-3",
+    "headRefOid": "0303030303030303030303030303030303030303",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "CLEAN",
+    "reviewDecision": "APPROVED",
+    "additions": 13,
+    "deletions": 3,
+    "changedFiles": 5,
+    "labels": {
+      "nodes": []
+    },
+    "reviewRequests": {
+      "nodes": []
+    },
+    "reviews": {
+      "nodes": [
+        {
+          "author": {
+            "__typename": "User",
+            "login": "bob"
+          },
+          "state": "APPROVED",
+          "submittedAt": "2026-12-15T10:00:00Z",
+          "commit": {
+            "oid": "0303030303030303030303030303030303030303"
+          }
+        }
+      ]
+    },
+    "reviewThreads": {
+      "totalCount": 0,
+      "nodes": []
+    },
+    "commits": {
+      "nodes": [
+        {
+          "commit": {
+            "oid": "0303030303030303030303030303030303030303",
+            "committedDate": "2026-12-16T12:00:00Z",
+            "statusCheckRollup": {
+              "state": "SUCCESS",
+              "contexts": {
+                "totalCount": 2,
+                "pageInfo": {
+                  "hasNextPage": false
+                },
+                "nodes": [
+                  {
+                    "__typename": "CheckRun",
+                    "name": "build",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "completedAt": "2026-12-17T10:05:00Z"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "lint",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "completedAt": "2026-12-17T10:05:00Z"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "trailerCommits": {
+      "nodes": [
+        {
+          "commit": {
+            "oid": "8080808080808080808080808080808080808080",
+            "message": "feat: demo\n\nAgent-Run: r-20261217-aaaa\nAgent: builder\nModel: sonnet"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "number": 20,
+    "title": "Linked: agent PR not in searches",
+    "url": "https://github.com/example-org/demo/pull/20",
+    "isDraft": false,
+    "state": "OPEN",
+    "createdAt": "2026-12-10T09:00:00Z",
+    "updatedAt": "2026-12-17T09:00:00Z",
+    "author": {
+      "__typename": "User",
+      "login": "alice"
+    },
+    "repository": {
+      "nameWithOwner": "example-org/demo"
+    },
+    "headRefName": "agent/run-20261217-bbbb",
+    "headRefOid": "2020202020202020202020202020202020202020",
+    "baseRefName": "main",
+    "mergeable": "MERGEABLE",
+    "mergeStateStatus": "CLEAN",
+    "reviewDecision": null,
+    "additions": 30,
+    "deletions": 20,
+    "changedFiles": 2,
+    "labels": {
+      "nodes": []
+    },
+    "reviewRequests": {
+      "nodes": []
+    },
+    "reviews": {
+      "nodes": []
+    },
+    "reviewThreads": {
+      "totalCount": 0,
+      "nodes": []
+    },
+    "commits": {
+      "nodes": [
+        {
+          "commit": {
+            "oid": "2020202020202020202020202020202020202020",
+            "committedDate": "2026-12-16T12:00:00Z",
+            "statusCheckRollup": {
+              "state": "SUCCESS",
+              "contexts": {
+                "totalCount": 2,
+                "pageInfo": {
+                  "hasNextPage": false
+                },
+                "nodes": [
+                  {
+                    "__typename": "CheckRun",
+                    "name": "build",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "completedAt": "2026-12-17T10:05:00Z"
+                  },
+                  {
+                    "__typename": "CheckRun",
+                    "name": "lint",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                    "completedAt": "2026-12-17T10:05:00Z"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "trailerCommits": {
+      "nodes": [
+        {
+          "commit": {
+            "oid": "8080808080808080808080808080808080808080",
+            "message": "fix: thing\n\nAgent-Run: 20261217-bbbb"
+          }
+        }
+      ]
+    }
+  }
+]

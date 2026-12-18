@@ -1,0 +1,46 @@
+{
+  "now": "2026-12-18T12:00:00.000Z",
+  "events": [
+    {
+      "ts": "2026-12-18T11:50:00.000Z",
+      "type": "session.start",
+      "sessionId": "eeee5555-0000-4000-8000-000000000005",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-web",
+      "hostSessionId": "local_eeee5555",
+      "data": {}
+    },
+    {
+      "ts": "2026-12-18T11:51:00.000Z",
+      "type": "prompt",
+      "sessionId": "eeee5555-0000-4000-8000-000000000005",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-web",
+      "hostSessionId": "local_eeee5555",
+      "data": {
+        "prompt": "deploy preview"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:52:00.000Z",
+      "type": "notify",
+      "sessionId": "eeee5555-0000-4000-8000-000000000005",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-web",
+      "hostSessionId": "local_eeee5555",
+      "data": {
+        "notification_type": "permission_prompt"
+      }
+    }
+  ],
+  "files": {}
+}

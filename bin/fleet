@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+import { realpathSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Resolve through symlinks so the lib folder is found from any cwd.
+const root = join(dirname(realpathSync(fileURLToPath(import.meta.url))), '..');
+const cliDir = join(root, 'lib', 'cli');
+
+async function listSubcommands() {
+  let files = [];
+  try {
+    files = readdirSync(cliDir).filter((f) => f.endsWith('.mjs')).sort();
+  } catch {
+    // no subcommands yet
+  }
+  const out = [];
+  for (const f of files) {
+    const name = f.slice(0, -4);
+    let summary = '';
+    try {
+      summary = (await import(pathToFileURL(join(cliDir, f)).href)).summary ?? '';
+    } catch {
+      // a broken subcommand still shows up in the list
+    }
+    out.push({ name, summary });
+  }
+  return out;
+}
+
+async function main() {
+  const [sub, ...args] = process.argv.slice(2);
+  if (sub === undefined || sub === '--help' || sub === '-h' || sub === 'help') {
+    const subs = await listSubcommands();
+    const width = Math.max(0, ...subs.map((s) => s.name.length));
+    const lines = ['usage: fleet <command> [args]', '', 'commands:'];
+    for (const s of subs) lines.push(`  ${s.name.padEnd(width)}  ${s.summary}`.trimEnd());
+    if (!subs.length) lines.push('  (none yet)');
+    const text = lines.join('\n') + '\n';
+    if (sub === undefined) {
+      process.stderr.write(`fleet: missing command\n${text}`);
+      return 127;
+    }
+    process.stdout.write(text);
+    return 0;
+  }
+  let mod = null;
+  if (/^[a-z][a-z0-9-]*$/.test(sub)) {
+    try {
+      mod = await import(pathToFileURL(join(cliDir, `${sub}.mjs`)).href);
+    } catch (e) {
+      if (e.code !== 'ERR_MODULE_NOT_FOUND' || !String(e.message).includes(`${sub}.mjs`)) throw e;
+    }
+  }
+  if (!mod || typeof mod.main !== 'function') {
+    process.stderr.write(`fleet: '${sub}' is not available yet\n`);
+    return 127;
+  }
+  const code = await mod.main(args);
+  return Number.isInteger(code) ? code : 0;
+}
+
+main().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (e) => {
+    process.stderr.write(`fleet: ${e.message}\n`);
+    process.exitCode = 1;
+  },
+);

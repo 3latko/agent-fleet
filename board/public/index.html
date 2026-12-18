@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Agent Fleet</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Agent Fleet</h1>
+  <div id="counts" class="counts" aria-live="polite"></div>
+  <div id="cost" class="cost" title="Estimated cost today"></div>
+  <nav id="menu" class="menu" aria-label="Sections"></nav>
+  <span id="conn" class="conn conn-offline" title="offline" role="status"><span class="dot"></span><span id="conn-text">offline</span></span>
+</header>
+<main id="main">
+  <section id="sec-work" class="section" aria-label="Work">
+    <h2>Work</h2>
+    <div id="work"></div>
+  </section>
+  <section id="sec-prs" class="section" aria-label="PRs">
+    <h2>PRs</h2>
+    <div id="prs"><p class="hint">Loading PRs…</p></div>
+  </section>
+</main>
+<aside id="drawer" class="drawer" hidden aria-label="Details"></aside>
+</body>
+</html>

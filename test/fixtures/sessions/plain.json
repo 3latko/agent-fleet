@@ -1,0 +1,89 @@
+{
+  "now": "2026-12-18T12:00:00.000Z",
+  "events": [
+    {
+      "ts": "2026-12-18T11:30:00.000Z",
+      "type": "session.start",
+      "sessionId": "aaaa1111-0000-4000-8000-000000000001",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_aaaa1111",
+      "data": {
+        "transcript_path": "/work/transcripts/plain.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:31:00.000Z",
+      "type": "prompt",
+      "sessionId": "aaaa1111-0000-4000-8000-000000000001",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_aaaa1111",
+      "data": {
+        "prompt": "Add a settings page to the demo app\nwith dark mode",
+        "transcript_path": "/work/transcripts/plain.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:32:00.000Z",
+      "type": "tool.pre",
+      "sessionId": "aaaa1111-0000-4000-8000-000000000001",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_aaaa1111",
+      "data": {
+        "tool_name": "Edit",
+        "tool_use_id": "tu_p1",
+        "file_path": "/work/repos/demo-app/src/settings.ts"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:32:00.000Z",
+      "type": "tool.post",
+      "sessionId": "aaaa1111-0000-4000-8000-000000000001",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_aaaa1111",
+      "data": {
+        "tool_name": "Edit",
+        "tool_use_id": "tu_p1",
+        "file_path": "/work/repos/demo-app/src/settings.ts"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:33:00.000Z",
+      "type": "stop",
+      "sessionId": "aaaa1111-0000-4000-8000-000000000001",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_aaaa1111",
+      "data": {
+        "last_assistant_message": "Settings page added.",
+        "pr_urls": [
+          "https://github.com/example/demo-app/pull/7"
+        ]
+      }
+    }
+  ],
+  "files": {
+    "/work/transcripts/plain.jsonl": [
+      "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"input_tokens\":1000,\"output_tokens\":500,\"cache_read_input_tokens\":20000,\"cache_creation_input_tokens\":0}}}",
+      "{\"type\":\"assistant\",\"message\":{\"id\":\"m2\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"input_tokens\":100,\"output_tokens\":300,\"cache_read_input_tokens\":40000,\"cache_creation_input_tokens\":0}}}"
+    ]
+  }
+}

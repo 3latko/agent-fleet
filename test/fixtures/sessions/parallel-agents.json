@@ -1,0 +1,306 @@
+{
+  "now": "2026-12-18T12:00:00.000Z",
+  "events": [
+    {
+      "ts": "2026-12-18T11:40:00.000Z",
+      "type": "session.start",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "transcript_path": "/work/transcripts/par.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:40:06.000Z",
+      "type": "prompt",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "prompt": "Run the wave",
+        "transcript_path": "/work/transcripts/par.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:00.000Z",
+      "type": "tool.pre",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_a",
+        "description": "W1 T1: parser",
+        "subagent_type": "builder",
+        "run_id": "r-20261218-demo"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:00.060Z",
+      "type": "tool.pre",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_b",
+        "description": "W1 T2: renderer",
+        "subagent_type": "builder",
+        "run_id": "r-20261218-demo"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:00.120Z",
+      "type": "tool.pre",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_c",
+        "description": "W1 T3: docs",
+        "subagent_type": "writer",
+        "run_id": "r-20261218-demo"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:00.180Z",
+      "type": "tool.pre",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_d",
+        "description": "W1 T4: fallback only",
+        "subagent_type": "builder",
+        "run_id": "r-20261218-demo"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:30.000Z",
+      "type": "agent.start",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0003-ccc",
+      "parentId": null,
+      "agentType": "writer",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0003-ccc.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:44:30.000Z",
+      "type": "agent.stop",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0003-ccc",
+      "parentId": null,
+      "agentType": "writer",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "last_assistant_message": "done ag-0003-ccc",
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0003-ccc.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:44:30.000Z",
+      "type": "tool.post",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_c"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:36.000Z",
+      "type": "agent.start",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0001-aaa",
+      "parentId": null,
+      "agentType": "builder",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0001-aaa.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:44:36.000Z",
+      "type": "agent.stop",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0001-aaa",
+      "parentId": null,
+      "agentType": "builder",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "last_assistant_message": "done ag-0001-aaa",
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0001-aaa.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:44:36.000Z",
+      "type": "tool.post",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_a"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:42.000Z",
+      "type": "agent.start",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0002-bbb",
+      "parentId": null,
+      "agentType": "builder",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0002-bbb.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:44:42.000Z",
+      "type": "agent.stop",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0002-bbb",
+      "parentId": null,
+      "agentType": "builder",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "last_assistant_message": "done ag-0002-bbb",
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0002-bbb.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:44:42.000Z",
+      "type": "tool.post",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_b"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:41:01.200Z",
+      "type": "agent.start",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0004-ddd",
+      "parentId": null,
+      "agentType": "builder",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0004-ddd.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:45:00.000Z",
+      "type": "agent.stop",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": "ag-0004-ddd",
+      "parentId": null,
+      "agentType": "builder",
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "agent_transcript_path": "/work/transcripts/par/subagents/agent-ag-0004-ddd.jsonl"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:46:00.000Z",
+      "type": "stop",
+      "sessionId": "bbbb2222-0000-4000-8000-000000000002",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-app",
+      "hostSessionId": "local_bbbb2222",
+      "data": {
+        "last_assistant_message": "wave complete"
+      }
+    }
+  ],
+  "files": {
+    "/work/transcripts/par.jsonl": [
+      "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"model\":\"claude-opus-5-5\",\"usage\":{\"input_tokens\":5000,\"output_tokens\":1000,\"cache_read_input_tokens\":100000,\"cache_creation_input_tokens\":0}}}"
+    ],
+    "/work/transcripts/par/subagents/agent-ag-0003-ccc.meta.json": {
+      "toolUseId": "tu_c"
+    },
+    "/work/transcripts/par/subagents/agent-ag-0003-ccc.jsonl": [
+      "{\"type\":\"assistant\",\"message\":{\"id\":\"xag-0003-ccc\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"input_tokens\":200,\"output_tokens\":800,\"cache_read_input_tokens\":10000,\"cache_creation_input_tokens\":0}}}"
+    ],
+    "/work/transcripts/par/subagents/agent-ag-0001-aaa.meta.json": {
+      "toolUseId": "tu_a"
+    },
+    "/work/transcripts/par/subagents/agent-ag-0001-aaa.jsonl": [
+      "{\"type\":\"assistant\",\"message\":{\"id\":\"xag-0001-aaa\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"input_tokens\":200,\"output_tokens\":800,\"cache_read_input_tokens\":10000,\"cache_creation_input_tokens\":0}}}"
+    ],
+    "/work/transcripts/par/subagents/agent-ag-0002-bbb.meta.json": {
+      "toolUseId": "tu_b"
+    },
+    "/work/transcripts/par/subagents/agent-ag-0002-bbb.jsonl": [
+      "{\"type\":\"assistant\",\"message\":{\"id\":\"xag-0002-bbb\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"input_tokens\":200,\"output_tokens\":800,\"cache_read_input_tokens\":10000,\"cache_creation_input_tokens\":0}}}"
+    ],
+    "/work/transcripts/par/subagents/agent-ag-0004-ddd.jsonl": [
+      "{\"type\":\"assistant\",\"message\":{\"id\":\"xd\",\"model\":\"claude-haiku-5-5\",\"usage\":{\"input_tokens\":100,\"output_tokens\":100,\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}}}"
+    ]
+  }
+}

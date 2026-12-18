@@ -1,0 +1,11 @@
+{
+  "name": "agent-fleet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "FLEET_GITHUB=off node --test test/*.test.mjs",
+    "board": "node bin/fleet board"
+  }
+}

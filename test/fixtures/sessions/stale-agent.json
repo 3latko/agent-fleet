@@ -1,0 +1,92 @@
+{
+  "now": "2026-12-18T12:00:00.000Z",
+  "events": [
+    {
+      "ts": "2026-12-18T11:00:00.000Z",
+      "type": "session.start",
+      "sessionId": "cccc3333-0000-4000-8000-000000000003",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_cccc3333",
+      "data": {}
+    },
+    {
+      "ts": "2026-12-18T11:01:00.000Z",
+      "type": "prompt",
+      "sessionId": "cccc3333-0000-4000-8000-000000000003",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_cccc3333",
+      "data": {
+        "prompt": "fix flaky test"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:02:00.000Z",
+      "type": "tool.pre",
+      "sessionId": "cccc3333-0000-4000-8000-000000000003",
+      "agentId": null,
+      "parentId": null,
+      "agentType": null,
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_cccc3333",
+      "data": {
+        "tool_name": "Agent",
+        "tool_use_id": "tu_s",
+        "description": "investigate flake",
+        "subagent_type": "debugger"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:02:06.000Z",
+      "type": "agent.start",
+      "sessionId": "cccc3333-0000-4000-8000-000000000003",
+      "agentId": "ag-stale-1",
+      "parentId": null,
+      "agentType": "debugger",
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_cccc3333",
+      "data": {}
+    },
+    {
+      "ts": "2026-12-18T11:10:00.000Z",
+      "type": "tool.pre",
+      "sessionId": "cccc3333-0000-4000-8000-000000000003",
+      "agentId": "ag-stale-1",
+      "parentId": null,
+      "agentType": "debugger",
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_cccc3333",
+      "data": {
+        "tool_name": "Read",
+        "tool_use_id": "tu_s1",
+        "file_path": "/work/repos/demo-api/a.ts"
+      }
+    },
+    {
+      "ts": "2026-12-18T11:10:00.000Z",
+      "type": "tool.post",
+      "sessionId": "cccc3333-0000-4000-8000-000000000003",
+      "agentId": "ag-stale-1",
+      "parentId": null,
+      "agentType": "debugger",
+      "model": null,
+      "cwd": "/work/repos/demo-api",
+      "hostSessionId": "local_cccc3333",
+      "data": {
+        "tool_name": "Read",
+        "tool_use_id": "tu_s1"
+      }
+    }
+  ],
+  "files": {}
+}
