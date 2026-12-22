@@ -26,7 +26,7 @@ one person on a small Claude plan, so **cost comes first and code quality second
 - skills `ship`, `ask`, `discuss`, `pr-review`, `pr-fix`;
 - hard limits in code: guards, and `fleet` commands for commits, pushes and pull requests;
 - a `fleet` CLI for run folders, journals and CI waits;
-- a local board (Work, PRs) at `127.0.0.1:8790`, which uses no model tokens.
+- a local board (Work, PRs, Agents) at `127.0.0.1:8790`, which uses no model tokens.
 
 A repository adjusts the fleet with a small **policy file**. Without one, the defaults apply. A
 team repo gets its policy file in its own PR (milestone M8).
@@ -76,6 +76,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D37 | **Helpers have a limit, and two failed tries come back to the user.** Each helper has a `maxTurns` (§4.9), set generously at first and tuned from the results log, because a helper cut off just before the end costs extra to resume. Claude Code has no time limit per helper, so turns are the limit. A try fails when the builder returns `failed`, reaches `maxTurns`, or its checks still fail. The second try must change something: a corrected brief, or one effort level up (never above `high` unasked). After the second failure, stop and tell the user what was tried. Resuming after `plan-ready` or review findings is not a new try. |
 | D38 | **One builder or reviewer at a time by default** (`parallel.maxAgents` is 1, was 3). The total cost is the same, but it is spread out, so a small plan reaches its 5-hour limit later. Several PRs still get one fresh helper each, one after another. The user can ask for parallel work, and a repo's policy can raise the number. A `scout` doesn't count. |
 | D39 | **`pr-fix` on a PR the fleet opened** (head `agent/run-<id>`), settled in T92. The builder may not push that branch, so it commits with `fleet run commit` and returns draft replies; the main chat publishes with `fleet run pr`, posts the replies and re-requests the review. Both commands need the run's worktree at its original path. `ship` therefore cleans up only once the PR is merged or closed, and when the worktree is gone `pr-fix` makes it again at that path from `origin/agent/run-<id>`. With no run folder on this machine, `pr-fix` reports the PR and leaves it alone. In `ask` mode, asking for `pr-fix` on that PR is the approval to push it. A policy file that isn't committed is invisible in a worktree, so the main chat puts its `checks` and `instructions` in the brief. |
+| D40 | **Board look and an Agents section**, asked for by the user on 2026-12-22. Work is one table: a row per session with its agents under it on a connecting line, and columns for cost, model, status, a timeline bar and time. A session folds, and `Open chat` opens it in the chosen app. The Agents section at the bottom lists each file in `agents/` with its model, effort and description, from `GET /api/agents`. D23 still holds: no context badge. |
 
 **Open, with a proposed default:**
 
@@ -100,7 +101,7 @@ agent-fleet/
   bin/fleet                        #!/usr/bin/env node — dispatches to lib/cli/<sub>.mjs
   lib/         paths · config · policy · scrub · runid · journal · git · cost · … (.mjs)
   lib/cli/     journal · run · ci-wait · board · doctor (.mjs)
-  board/       server.mjs · state/ · github/ · public/ (index.html, app.js, style.css)
+  board/       server.mjs · state/ · github/ · public/ (index.html, app.js, work.js, prs.js, deeplinks.js, style.css)
   test/        *.test.mjs · fixtures/
   docs/        SPEC.md · PLAN.md · TASKS.md · POLICY.md · BUILD-LOG.md
   package.json {"type":"module","engines":{"node":">=20"},"scripts":{"test":"node --test test/*.test.mjs","board":"node bin/fleet board"}}

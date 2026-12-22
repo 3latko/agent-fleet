@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tempHome, ROOT } from './helpers.mjs';
 import { startBoard } from '../board/server.mjs';
+import { timeRange, barOf, agentName, runName } from '../board/public/work.js';
+import { listAgents } from '../lib/agents.mjs';
 
 const PUB = join(ROOT, 'board', 'public');
 
@@ -64,8 +66,51 @@ test('index.html has no inline script bodies and no style attributes', () => {
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
 });
 
-test('app.js never writes HTML strings into the DOM', () => {
-  const js = readFileSync(join(PUB, 'app.js'), 'utf8');
-  assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
-  assert.doesNotMatch(js, /https?:\/\/(?!github\.com\/)/);
+test('app.js and work.js never write HTML strings into the DOM', () => {
+  for (const f of ['app.js', 'work.js']) {
+    const js = readFileSync(join(PUB, f), 'utf8');
+    assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, f);
+    assert.doesNotMatch(js, /https?:\/\/(?!github\.com\/)/, f);
+  }
+});
+
+const MIN = 60 * 1000;
+
+test('timeRange starts at the oldest open session, between 15 minutes and 12 hours back', () => {
+  const now = 1e12;
+  const of = (...sessions) => timeRange([{ sessions }], now).start;
+  const s = (min, status) => ({ startedAt: now - min * MIN, status });
+  assert.equal(of(s(40, 'running'), s(300, 'done')), now - 40 * MIN);
+  assert.equal(of(s(90, 'done'), s(60, 'done')), now - 90 * MIN);
+  assert.equal(of(s(2, 'running')), now - 15 * MIN);
+  assert.equal(of(s(5000, 'stale')), now - 12 * 60 * MIN);
+  assert.equal(of(), now - 15 * MIN);
+});
+
+test('barOf: solid while running, hatched rest while quiet, nothing outside the range', () => {
+  const now = 1e12;
+  const range = { start: now - 100 * MIN, end: now };
+  const at = (m) => now - m * MIN;
+  assert.deepEqual(barOf({ status: 'running', startedAt: at(50), lastTs: at(10) }, range, now), { left: 50, width: 50, quiet: 0 });
+  assert.deepEqual(barOf({ status: 'waiting', startedAt: at(50), lastTs: at(10) }, range, now), { left: 50, width: 40, quiet: 10 });
+  assert.deepEqual(barOf({ status: 'done', startedAt: at(200), stoppedAt: at(75) }, range, now), { left: 0, width: 25, quiet: 0 });
+  assert.equal(barOf({ status: 'done', startedAt: at(300), endedAt: at(200) }, range, now), null);
+  assert.equal(barOf({ status: 'running', startedAt: null }, range, now), null);
+});
+
+test('names drop the plugin prefix and the run stamp', () => {
+  assert.equal(agentName('agent-fleet:builder'), 'builder');
+  assert.equal(agentName(null), 'agent');
+  assert.equal(runName('20261222-1611-guard-probe'), 'guard-probe');
+});
+
+test('GET /api/agents lists every agent file with model, effort and purpose', async () => {
+  await withBoard(async (board) => {
+    const { agents } = await (await fetch(board.url + '/api/agents')).json();
+    assert.deepEqual(agents.map((a) => [a.name, a.model, a.effort]), [
+      ['builder', 'sonnet', 'medium'], ['reviewer', 'sonnet', 'medium'], ['scout', 'haiku', 'low'],
+    ]);
+    for (const a of agents) assert.ok(a.description.length > 20, a.name);
+  });
+  assert.deepEqual(listAgents(join(ROOT, 'no-such-folder')), []);
 });

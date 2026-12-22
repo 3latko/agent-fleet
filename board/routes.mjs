@@ -4,6 +4,7 @@ import { join, resolve, sep, isAbsolute } from 'node:path';
 import { sendJson } from './server.mjs';
 import { createState, startLiveOverlay, runDetails, runDir, parseJsonl } from './state/index.mjs';
 import { isRunId } from '../lib/runid.mjs';
+import { listAgents } from '../lib/agents.mjs';
 import { registerPrs } from './routes-prs.mjs';
 
 export const SSE_MIN_GAP_MS = 500;
@@ -54,6 +55,7 @@ export async function register(ctx) {
   stops.push(prs.stop);
 
   addRoute('GET', '/api/state', (req, res) => sendJson(res, 200, state.get()));
+  addRoute('GET', '/api/agents', (req, res) => sendJson(res, 200, { agents: listAgents() }));
 
   addRoute('GET', '/api/stream', (req, res) => {
     res.writeHead(200, {

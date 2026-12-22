@@ -1,6 +1,6 @@
 // Applied before first paint: this script loads in <head> without defer.
 (function () {
-  const SECTIONS = ['work', 'prs'];
+  const SECTIONS = ['work', 'prs', 'agents'];
   const only = new URLSearchParams(location.search).get('only');
   let hidden = [];
   try { hidden = JSON.parse(localStorage.getItem('fleet.hidden') || '[]'); } catch { hidden = []; }
@@ -10,7 +10,7 @@
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
-  const SECTIONS = [['work', 'Work'], ['prs', 'PRs']];
+  const SECTIONS = [['work', 'Work'], ['prs', 'PRs'], ['agents', 'Agents']];
   const ONLY = new URLSearchParams(location.search).get('only');
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -21,6 +21,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   let state = null;
+  let prs = []; // PRs from /api/prs, for the status next to a session's PR link
+  let view = null; // the work.js module, once loaded
   let bootId = null;
   let sel = null; // {kind: 'session'|'agent', id}
   const runCache = new Map(); // runId -> {key, data, error}
@@ -40,15 +42,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const fmtTime = (ts) => (ts ? new Date(ts).toLocaleString() : '—');
   const fmtUsd = (n) => '$' + (Number(n) || 0).toFixed(2);
   const fmtTok = (n) => (n >= 1000 ? Math.round(n / 1000) + 'k' : String(n));
-  const shortModel = (m) => {
-    if (!m) return '';
-    const hit = /(opus|sonnet|haiku|fable)/i.exec(m);
-    return hit ? hit[1].toLowerCase() : String(m).slice(0, 12);
-  };
   const baseName = (p) => String(p || '').split('/').filter(Boolean).pop() || p || '';
 
   // ---------- small builders ----------
-  const statusBadge = (status) => el('span', 'badge st-' + String(status || 'idle').replace(/[^a-z]/g, ''), status || 'idle');
+  const statusBadge = (status) => el('span', 'badge st-' + String(status || 'idle').replace(/[^a-z]/g, ''), status === 'waiting' ? 'needs you' : status || 'idle');
   const costBadge = (c) => (c && c.usd > 0 ? el('span', 'badge cost-b', fmtUsd(c.usd)) : null);
   function prLink(url) {
     if (typeof url !== 'string' || !url.startsWith('https://github.com/')) return null;
@@ -66,10 +63,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const c = state?.counts ?? {};
     const box = $('counts');
     box.replaceChildren();
-    for (const [k, label] of [['running', 'running'], ['waiting', 'waiting'], ['stale', 'stale'], ['idle', 'idle'], ['done', 'done']]) {
+    for (const [k, label] of [['running', 'running'], ['waiting', 'needs you'], ['stale', 'stale'], ['idle', 'idle'], ['done', 'done']]) {
       const s = el('span', 'cnt');
-      s.append(statusBadge(k));
-      s.append(' ' + (c[k] ?? 0));
+      s.append(el('i', 'dot st-' + k), (c[k] ?? 0) + ' ' + label);
       s.title = (c[k] ?? 0) + ' ' + label + ' sessions';
       box.append(s);
     }
@@ -112,70 +108,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ---------- work tree ----------
-  function row(kind, obj, cls) {
-    const r = el('button', 'row ' + kind + (obj.status === 'done' ? ' done' : '') + (cls ? ' ' + cls : ''));
-    r.type = 'button';
-    r.dataset.kind = kind;
-    r.dataset.id = obj.id;
-    if (sel && sel.kind === kind && sel.id === obj.id) r.classList.add('selected');
-    r.addEventListener('click', () => { sel = { kind, id: obj.id }; renderAll(); focusDrawer(); });
-    return r;
-  }
-  function sessionRow(s) {
-    const r = row('session', s);
-    r.append(el('span', 'label', s.label || 'session ' + String(s.id).slice(0, 8)));
-    const m = el('span', 'meta');
-    add(m, statusBadge(s.status));
-    if (s.attention) { const a = el('span', 'attn', '‼'); a.title = 'needs attention'; a.setAttribute('aria-label', 'needs attention'); m.append(a); }
-    add(m, costBadge(s.cost));
-    m.append(el('span', 'model', shortModel(s.model)));
-    m.append(el('span', 'time num', elapsed(s)));
-    r.append(m);
-    return r;
-  }
-  function agentRow(a) {
-    const r = row('agent', a);
-    r.append(el('span', 'label', '↳ ' + (a.label || a.type || a.id)));
-    const m = el('span', 'meta');
-    add(m, statusBadge(a.status));
-    if (a.attention) { const x = el('span', 'attn', '‼'); x.title = 'needs attention'; m.append(x); }
-    add(m, costBadge(a.cost));
-    m.append(el('span', 'model', shortModel(a.model)));
-    m.append(el('span', 'time num', elapsed(a)));
-    r.append(m);
-    return r;
-  }
-  function prRow(url) {
-    const link = prLink(url);
-    if (!link) return null;
-    const r = el('div', 'row pr');
-    r.append(el('span', 'label', 'PR'));
-    const m = el('span', 'meta');
-    m.append(link);
-    r.append(m);
-    return r;
-  }
   function renderWork() {
-    const box = $('work');
-    const groups = state?.groups ?? [];
-    box.replaceChildren();
-    if (!groups.length) {
-      box.append(el('p', 'empty', "No sessions yet. Set FLEET_URL in ~/.claude/settings.json env to this board's address, then start a Claude Code session."));
-      return;
-    }
-    for (const g of groups) {
-      const gEl = el('div', 'group');
-      const head = el('div', 'group-head', g.name || baseName(g.cwd));
-      head.title = g.cwd || '';
-      head.append(el('span', 'path mono', g.cwd || ''));
-      gEl.append(head);
-      for (const s of g.sessions ?? []) {
-        gEl.append(sessionRow(s));
-        for (const a of s.agents ?? []) gEl.append(agentRow(a));
-        for (const u of s.prUrls ?? []) add(gEl, prRow(u));
-      }
-      box.append(gEl);
-    }
+    if (!view || !state) return;
+    view.renderWork($('work'), {
+      state, prs, sel, now: Date.now(), elapsed, fmtUsd, rerender: renderWork,
+      onSelect: (kind, id) => { sel = { kind, id }; renderAll(); focusDrawer(); },
+    });
   }
 
   // ---------- drawer ----------
@@ -400,12 +338,18 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch { /* ignore malformed */ }
     });
     es.addEventListener('state', (e) => { try { setState(JSON.parse(e.data)); } catch { /* ignore */ } });
+    es.addEventListener('prs', (e) => { try { prs = JSON.parse(e.data).prs ?? []; renderWork(); } catch { /* ignore */ } });
     import('/prs.js').then((m) => m.init({ getState: () => state, es })).catch(() => {});
   }
 
   renderMenu();
   renderHeader();
-  renderWork();
+  import('/work.js').then(async (m) => {
+    view = m;
+    renderWork();
+    const r = await fetch('/api/agents');
+    m.renderAgents($('agents'), (await r.json()).agents ?? []);
+  }).catch(() => { $('agents').textContent = 'Could not load the agents.'; });
   fetch('/api/state').then((r) => r.json()).then((s) => { if (!state) setState(s); }).catch(() => setConn('offline'));
   connect();
   setInterval(() => { if (state) renderAll(); }, 10000);
