@@ -69,3 +69,20 @@ test('agent model and effort are valid and agents avoid hooks, mcpServers, permi
     }
   }
 });
+
+test('the agents are the three helpers of PLAN §4.9, each at most 3 KB', () => {
+  const helpers = {
+    scout: { model: 'haiku', effort: 'low', maxTurns: '25' },
+    builder: { model: 'sonnet', effort: 'medium', maxTurns: '80' },
+    reviewer: { model: 'sonnet', effort: 'medium', maxTurns: '50' },
+  };
+  const dir = join(ROOT, 'agents');
+  assert.deepEqual(readdirSync(dir).sort(), Object.keys(helpers).map((n) => `${n}.md`).sort());
+  for (const [name, expected] of Object.entries(helpers)) {
+    const path = join(dir, `${name}.md`);
+    const fm = parseFrontmatter(readFileSync(path, 'utf8'));
+    assert.equal(fm.name, name, `${path}: bad name`);
+    for (const [key, value] of Object.entries(expected)) assert.equal(fm[key], value, `${path}: bad ${key}`);
+    assert.ok(statSync(path).size <= 3072, `${path}: over 3 KB`);
+  }
+});

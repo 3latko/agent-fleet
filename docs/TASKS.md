@@ -385,7 +385,7 @@ decision records. The details live in a local, untracked note (`docs/local/`), n
 
 ## M9 — The smaller fleet
 
-Decisions D24–D38. Do M9 in this order; the plugin works again after T93.
+Decisions D24–D39. Do M9 in this order; the plugin works again after T93.
 
 ### [x] T90: `fleet run commit`, `pr` with its gate, and `list`
 - wave: 22
@@ -405,7 +405,7 @@ Decisions D24–D38. Do M9 in this order; the plugin works again after T93.
 - build: the table in §4.8. `scout` and `reviewer` share the read-only rules. `builder` gets the pr-fixer rules on a PR head branch and the implementor rules on `agent/run-*`; when the branch can't be read, use the stricter set. The main-chat rules apply only inside a fleet run. The guard also matches Edit and Write, for a builder in the main checkout only (D35). Keep every existing deny case and move it to the new agent names; the tests for the removed delegate guard go with the guard.
 - acceptance: `node --test test/guard-agents.test.mjs`: every row of §4.8 has an allowed and a denied case; a main chat outside a fleet run is never denied, `git push` to `main` included. A builder is denied an Edit and a `git reset --hard` in the main checkout (also through `cd` and `git -C`), and allowed both in a linked worktree inside it.
 
-### [ ] T92: The three helper files
+### [x] T92: The three helper files
 - wave: 23
 - by: builder
 - files: `agents/scout.md`, `agents/builder.md`, `agents/reviewer.md`, `test/manifest.test.mjs`; delete the seven old agent files
@@ -417,9 +417,9 @@ Decisions D24–D38. Do M9 in this order; the plugin works again after T93.
 ### [ ] T93: The five skills and the orchestrator style
 - wave: 24
 - by: builder
-- files: `skills/**`, `board/public/deeplinks.js`, `test/feed.test.mjs`, `README.md`, `output-styles/orchestrator.md`; delete `skills/ship/references/tiers.md`
+- files: `skills/**`, `board/public/deeplinks.js`, `board/state/links.mjs`, `test/feed.test.mjs`, `test/links.test.mjs`, `README.md`, `output-styles/orchestrator.md`; delete `skills/ship/references/tiers.md`
 - depends-on: T90, T92
-- read: PLAN D2, D10, D12, D25–D29, D31–D38, §4
+- read: PLAN D2, D10, D12, D25–D29, D31–D39, §4; the three files in `agents/`
 - build: `ship` as in D27 with a resume path (D32) and unattended mode (D31), at most 6 KB; the hard-signal list and the helper and effort table (§4.9) go in `skills/ship/references/helpers.md`. `ask`: read directly, `scout` for a wide search. `discuss`: the main chat lays out the options itself. `pr-review`: `reviewer`, same posting rules as now. `pr-fix`: one PR is fixed in the main chat, two or more get one `builder` each. The style is rewritten from D33, at most 3 KB: when to hand over, one builder per task, what it must not read, resuming a builder, and reporting to the user. `ship` works in both: directly, or with the task handed to a builder when the style is on. All of them: builder briefs without the main checkout's path (D35), at most two tries (D37), one helper at a time unless the user or the policy says otherwise (D38). The board's buttons use the new names, and "Review all" no longer asks for all reviewers in parallel.
 - acceptance: `npm test`; `grep -rnE "planner|task-splitter|implementor|git-operator|pr-fixer|pr-reviewer|visualizer" agents skills output-styles hooks board lib README.md` finds nothing.
 

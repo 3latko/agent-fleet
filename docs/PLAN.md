@@ -4,7 +4,7 @@
 the contracts every part must follow, and the milestones. `docs/TASKS.md` splits the milestones into
 tasks that can be done one at a time.
 
-**Status (2026-12-22):** M0–M4 built a fleet of seven specialists. D24–D38 replace it with one main
+**Status (2026-12-22):** M0–M4 built a fleet of seven specialists. D24–D39 replace it with one main
 chat and three helpers. §3 and §4 describe that target. The code still has the seven agents until
 milestone M9 is done.
 
@@ -75,6 +75,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D36 | **A results log**, so model and effort choices follow evidence: one line per helper in `~/.agent-fleet/results.jsonl` (§4.10), written by a hook, with no model tokens. `fleet results` prints a summary when someone asks. The skills never read it by themselves. §4.9 changes only when the log gives a reason. |
 | D37 | **Helpers have a limit, and two failed tries come back to the user.** Each helper has a `maxTurns` (§4.9), set generously at first and tuned from the results log, because a helper cut off just before the end costs extra to resume. Claude Code has no time limit per helper, so turns are the limit. A try fails when the builder returns `failed`, reaches `maxTurns`, or its checks still fail. The second try must change something: a corrected brief, or one effort level up (never above `high` unasked). After the second failure, stop and tell the user what was tried. Resuming after `plan-ready` or review findings is not a new try. |
 | D38 | **One builder or reviewer at a time by default** (`parallel.maxAgents` is 1, was 3). The total cost is the same, but it is spread out, so a small plan reaches its 5-hour limit later. Several PRs still get one fresh helper each, one after another. The user can ask for parallel work, and a repo's policy can raise the number. A `scout` doesn't count. |
+| D39 | **`pr-fix` on a PR the fleet opened** (head `agent/run-<id>`), settled in T92. The builder may not push that branch, so it commits with `fleet run commit` and returns draft replies; the main chat publishes with `fleet run pr`, posts the replies and re-requests the review. Both commands need the run's worktree at its original path. `ship` therefore cleans up only once the PR is merged or closed, and when the worktree is gone `pr-fix` makes it again at that path from `origin/agent/run-<id>`. With no run folder on this machine, `pr-fix` reports the PR and leaves it alone. In `ask` mode, asking for `pr-fix` on that PR is the approval to push it. A policy file that isn't committed is invisible in a worktree, so the main chat puts its `checks` and `instructions` in the brief. |
 
 **Open, with a proposed default:**
 
@@ -312,7 +313,7 @@ Each milestone ends in something usable. There is no Opus review between milesto
 | M6 | ~~Waves, recall, repo map~~: skipped (D30) | — |
 | M7 | ~~Cost watch + handover~~: skipped (D23) | — |
 | M8 | Team overlay PR in a private team repo | Teammates can opt in |
-| M9 | The smaller fleet: 3 helpers, one `ship` flow, `fleet run commit` and `pr`, a lean orchestrator chat, and script checks before every PR (D24–D38) | The fleet to use from here on; compared with the old one on a real task |
+| M9 | The smaller fleet: 3 helpers, one `ship` flow, `fleet run commit` and `pr`, a lean orchestrator chat, and script checks before every PR (D24–D39) | The fleet to use from here on; compared with the old one on a real task |
 
 M9 comes next. M8 waits for it, so teammates never set up the old agents.
 
