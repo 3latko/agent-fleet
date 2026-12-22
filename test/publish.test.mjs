@@ -246,6 +246,52 @@ test('gate: a file outside the builder brief blocks; without a list the files ar
   assert.ok(!onRemote());
 });
 
+const brief = async (files, goal = 'goal') => {
+  const { appendEvent } = await import('../lib/journal.mjs');
+  appendEvent(id, 'delegation', { agent: 'agent-fleet:builder', brief: `run id: ${id}\n${files ? `files: ${files}\n` : ''}\n${goal}` });
+};
+
+test('gate: a first builder brief without files refuses nothing, whatever later briefs list', async () => {
+  await brief(null, 'x'.repeat(3000)); // long enough to be kept in a file
+  await brief('a.txt');
+  await committed('a.txt');
+  await committed('stray.txt');
+  const r = await pr('--check');
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /changed files:\n {2}a\.txt\n {2}stray\.txt/);
+});
+
+test('gate: --allow-file lets files through, persists for the run and is named in the PR body', async () => {
+  await brief('a.txt');
+  await committed('a.txt');
+  await committed('b.txt');
+  await committed('c.txt');
+  let r = await pr('--check', '--allow-file', 'b.txt');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /outside the builder brief's files\nc\.txt/);
+  r = await pr('--check', '--allow-file', `${join(wt, 'c.txt')}`);
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /allowed with --allow-file: b\.txt, c\.txt/);
+  r = await pr();
+  assert.equal(r.code, 0, r.stderr);
+  assert.deepEqual(journal().filter((e) => e.step === 'allow-file').map((e) => e.file), ['b.txt', 'c.txt']);
+  assert.match(readFileSync(join(home.dir, 'runs', id, 'pr-body.md'), 'utf8'), /## Files let through with --allow-file\n- `b\.txt`\n- `c\.txt`/);
+});
+
+test('gate: --allow-file takes several paths and refuses outside paths, folders and empty values', async () => {
+  await brief('a.txt');
+  await committed('src/b.txt');
+  await committed('c.txt');
+  for (const bad of ['../x.txt', join(repo, 'README.md'), '', 'src']) {
+    const r = await pr('--check', '--allow-file', bad);
+    assert.equal(r.code, 1, bad);
+    assert.match(r.stderr, /--allow-file: (outside the worktree|name a file)/);
+  }
+  assert.equal(journal().filter((e) => e.step === 'allow-file').length, 0);
+  const r = await pr('--check', '--allow-file', 'src/b.txt', '--allow-file=c.txt');
+  assert.equal(r.code, 0, r.stderr);
+});
+
 test('a test file that lost lines is flagged in the output and the body; one that only gained is not', async () => {
   await committed('test/a.test.js', 'one\ntwo\nthree\n');
   let r = await pr();

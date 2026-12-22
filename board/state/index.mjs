@@ -1,11 +1,10 @@
-// Board state: wraps `buildWork` with a real file reader, run-journal links, tiers and the live
+// Board state: wraps `buildWork` with a real file reader, run-journal links and the live
 // overlay (`claude agents --json`). `createState(...).get()` is cheap: it recomputes only when the
 // store, a run journal or the live snapshot changed, or when 2 s passed (time-based statuses).
 //
-// get() → {groups, counts, links, runTiers}
+// get() → {groups, counts, links}
 //   links:    {runs: {<runId>: {sessions: [sessionId], prUrl|null}}, sessions: {<sessionId>: [runId]}}
-//   runTiers: {<runId>: <latest tier int>}
-// runDetails(runId, {home, work}) → {runId, events, tree, tiers, decisions, agents} | null
+// runDetails(runId, {home, work}) → {runId, events, tree, decisions, agents} | null
 import { readFileSync, readdirSync, statSync, existsSync, realpathSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { join, dirname, resolve, basename } from 'node:path';
@@ -120,10 +119,9 @@ export function fsReader() {
 
 const lastOf = (list) => (Array.isArray(list) ? list.filter((u) => typeof u === 'string' && u).pop() : undefined);
 
-function linksAndTiers(journals) {
+function journalLinks(journals) {
   const runs = {};
   const sessions = {};
-  const runTiers = {};
   const link = (runId, sid) => {
     runs[runId] ??= { sessions: [], prUrl: null };
     if (!sid) return;
@@ -136,13 +134,13 @@ function linksAndTiers(journals) {
     let pr = null;
     for (const e of events) {
       if ((e.kind === 'delegation' || e.kind === 'delegation_done') && typeof e.sessionId === 'string') link(runId, e.sessionId);
-      if ((e.kind === 'tier' || e.kind === 'run_started') && Number.isInteger(e.tier)) runTiers[runId] = e.tier;
       if (e.kind === 'run_ended' && typeof e.prUrl === 'string' && e.prUrl) pr = e.prUrl;
+      else if (e.kind === 'step' && typeof e.prUrl === 'string' && e.prUrl) pr = e.prUrl;
       else if (e.kind === 'delegation_done') pr = lastOf(e.prUrls) ?? pr;
     }
     runs[runId].prUrl = pr;
   }
-  return { runs, sessions, runTiers };
+  return { runs, sessions };
 }
 
 export function createState({ store, config, home, now = Date.now, reader = fsReader(), liveSource } = {}) {
@@ -191,7 +189,7 @@ export function createState({ store, config, home, now = Date.now, reader = fsRe
     const lastEv = events[events.length - 1];
     if (cached && key === cachedKey && cached.lastEv === lastEv && t - cachedAt < RECOMPUTE_MS) return cached.value;
     const work = buildWork(events, { now: t, config, liveAgents: live ?? [], reader });
-    const { runs, sessions, runTiers } = linksAndTiers(journals);
+    const { runs, sessions } = journalLinks(journals);
     for (const g of work.groups) {
       for (const s of g.sessions) {
         for (const runId of s.runIds ?? []) {
@@ -202,7 +200,7 @@ export function createState({ store, config, home, now = Date.now, reader = fsRe
         }
       }
     }
-    const value = { groups: work.groups, counts: work.counts, links: { runs, sessions }, runTiers };
+    const value = { groups: work.groups, counts: work.counts, links: { runs, sessions } };
     cached = { value, lastEv };
     cachedKey = key;
     cachedAt = t;
@@ -320,7 +318,7 @@ const clip = (s, n = 120) => {
 function summarize(e) {
   switch (e.kind) {
     case 'run_started':
-      return clip(`run started${e.workflow ? `: ${e.workflow}` : ''}${Number.isInteger(e.tier) ? ` (tier ${e.tier})` : ''}`);
+      return clip(`run started${e.workflow ? `: ${e.workflow}` : ''}`);
     case 'step':
       return clip(`${e.step ?? 'step'} ${e.status ?? ''}${e.note ? ` – ${e.note}` : ''}`);
     case 'delegation':
@@ -331,16 +329,24 @@ function summarize(e) {
       return clip(`needs input: ${e.question ?? ''}`);
     case 'decision':
       return clip(`${e.id ?? 'decision'}: ${e.text ?? ''}`);
-    case 'tier':
-      return clip(`tier ${e.tier}${e.note ? ` – ${e.note}` : ''}`);
     case 'ci':
-      return clip(`ci ${e.status ?? e.state ?? ''}${e.note ? ` – ${e.note}` : ''}`);
+      return clip(`ci ${e.result ?? ''}${e.note ? ` – ${e.note}` : ''}`);
     case 'run_ended':
       return clip(`run ended: ${e.outcome ?? ''}`);
     default:
       return clip(e.kind ?? 'event');
   }
 }
+
+// Only these event kinds and fields reach the API. Old journals hold retired ones, which are
+// left out; an event caused by a left-out one moves up to its parent.
+const SHOWN_KINDS = new Set(['run_started', 'step', 'delegation', 'delegation_done', 'needs_input', 'decision', 'check', 'ci', 'run_ended']);
+const SHOWN_FIELDS = new Set([
+  'v', 'seq', 'ts', 'runId', 'kind', 'causedBy', 'workflow', 'step', 'status', 'note', 'file', 'goal', 'issue', 'repo',
+  'branch', 'worktree', 'sessionId', 'cwd', 'agent', 'model', 'effort', 'description', 'toolUseId', 'agentId', 'prUrls',
+  'prUrl', 'outcome', 'question', 'id', 'text', 'at', 'command', 'ok', 'exitCode', 'ms', 'pr', 'passed', 'failed',
+  'pending',
+]);
 
 export function runDir(home, runId) {
   return join(home, 'runs', runId);
@@ -358,11 +364,22 @@ export function runDetails(runId, { home, work } = {}) {
     return null;
   }
   lines = lines.filter((e) => Number.isInteger(e.seq));
+  const leftOut = new Map(lines.filter((e) => !SHOWN_KINDS.has(e.kind)).map((e) => [e.seq, e.causedBy]));
+  const shownParent = (seq) => {
+    let at = seq;
+    while (leftOut.has(at)) {
+      const up = leftOut.get(at);
+      if (!(up < at)) return null;
+      at = up;
+    }
+    return at ?? null;
+  };
+  lines = lines.filter((e) => SHOWN_KINDS.has(e.kind)).map((e) => ({ ...e, causedBy: shownParent(e.causedBy) }));
 
   const events = lines.map((e) => {
     const out = {};
     for (const [k, v] of Object.entries(e)) {
-      if (k === 'brief' || k === 'result' || k === 'briefFile' || k === 'resultFile') continue;
+      if (!SHOWN_FIELDS.has(k)) continue;
       out[k] = v;
     }
     if (e.brief !== undefined || e.briefFile !== undefined) out.hasBrief = true;
@@ -378,10 +395,6 @@ export function runDetails(runId, { home, work } = {}) {
     const parent = Number.isInteger(e.causedBy) && e.causedBy < e.seq ? nodes.get(e.causedBy) : null;
     (parent ? parent.children : tree).push(node);
   }
-
-  const tiers = lines
-    .filter((e) => (e.kind === 'tier' || e.kind === 'run_started') && Number.isInteger(e.tier))
-    .map((e) => ({ tier: e.tier, ts: e.ts, note: typeof e.note === 'string' ? e.note : null }));
 
   const decisions = [];
   try {
@@ -415,5 +428,5 @@ export function runDetails(runId, { home, work } = {}) {
       };
     });
 
-  return { runId, events, tree, tiers, decisions, agents };
+  return { runId, events, tree, decisions, agents };
 }

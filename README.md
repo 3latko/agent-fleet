@@ -66,8 +66,8 @@ including every part of `&&`, `;`, `|` and `$( )`, and a builder's file edits.
 - Anyone else: nothing.
 
 `fleet run pr` also checks the work before it pushes: no uncommitted changes, a clean merge into
-the base, the policy's checks pass, no file outside the builder brief's list, and the approval in
-`ask` mode.
+the base, the policy's checks pass, no file outside the builder briefs' lists (only when the first
+brief has a list; `--allow-file` lets one through), and the approval in `ask` mode.
 
 ## CLI
 
@@ -76,7 +76,7 @@ the base, the policy's checks pass, no file outside the builder brief's list, an
 - `fleet run new "<goal>" [--repo <path>] [--issue <ref>] [--workflow ship|discuss]`: make a run, its worktree and its branch.
 - `fleet run list`: the runs that haven't ended.
 - `fleet run commit <run> -m "<subject>" [--body-file <f>] -- <file>...`: run the checks and commit the named files.
-- `fleet run pr <run> --title "<t>" --body-file <f> [--check]`: check the work, push the run branch and open or update the PR.
+- `fleet run pr <run> --title "<t>" --body-file <f> [--allow-file <path>]... [--check]`: check the work, push the run branch and open or update the PR. `--allow-file` (repeatable) lets a file outside the brief's list through; it is journaled and named in the PR body.
 - `fleet run approve-push <run>`: record that the user approved the push (`ask` mode).
 - `fleet run status <run>`: state, PR, push approval and the last steps.
 - `fleet run cleanup <run> [--keep-branch]`: remove the run's worktrees; keep a pushed or unmerged branch.

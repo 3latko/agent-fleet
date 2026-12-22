@@ -66,7 +66,7 @@ gh api repos/{owner}/{repo}/pulls/<n>/requested_reviewers -f 'reviewers[]=<login
 **A fleet PR:** commit with `fleet run commit <id> -m "<subject>" -- <files>`. A builder stops there and returns draft replies. Then this chat:
 
 1. In `ask` mode, asking for this fix is the approval to push: `fleet run approve-push <id>`.
-2. Read the current title and body (`gh pr view <n> --json title,body`). Save the body to a file, without its `## Test files that lost lines`, `## Checks` and `Run id:` parts, which the command adds again.
+2. Read the current title and body (`gh pr view <n> --json title,body`). Save the body to a file, without its `## Test files that lost lines`, `## Files let through with --allow-file`, `## Checks` and `Run id:` parts, which the command adds again.
 3. `fleet run pr <id> --title "<title>" --body-file <file>`. If it refuses, report why; never push by hand.
 4. Post the replies and re-request review with the commands above.
 

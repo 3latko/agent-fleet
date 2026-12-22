@@ -96,7 +96,7 @@ test('large text is scrubbed in the file too', () => {
 const env = () => ({ FLEET_HOME: home.dir });
 
 test('cli: start, step, needs-input, decision, end write the expected events', async () => {
-  let r = await runCli(['journal', 'start', RUN, '--workflow', 'ship', '--tier', '1', '--issue', 'o/r#4'], env());
+  let r = await runCli(['journal', 'start', RUN, '--workflow', 'ship', '--issue', 'o/r#4'], env());
   assert.equal(r.code, 0, r.stderr);
   r = await runCli(['journal', 'step', RUN, 'plan', 'running', '--note', 'go'], env());
   assert.equal(r.code, 0, r.stderr);
@@ -109,25 +109,23 @@ test('cli: start, step, needs-input, decision, end write the expected events', a
   assert.equal(r.code, 0, r.stderr);
   const ev = readJournal(RUN);
   assert.deepEqual(ev.map((e) => e.kind), ['run_started', 'step', 'needs_input', 'decision', 'run_ended']);
-  assert.equal(ev[0].tier, 1);
+  assert.equal(ev[0].issue, 'o/r#4');
   assert.equal(ev[1].workflow, 'ship');
   assert.equal(ev[1].status, 'running');
   assert.equal(ev[3].causedBy, 3);
   assert.equal(ev[4].prUrl, 'https://github.com/o/r/pull/1');
 });
 
-test('cli: tier refuses a tier at or below the current one', async () => {
-  await runCli(['journal', 'start', RUN, '--workflow', 'ship', '--tier', '1'], env());
-  for (const t of ['1', '0']) {
-    const r = await runCli(['journal', 'tier', RUN, t, '--note', 'x'], env());
-    assert.equal(r.code, 1);
-    assert.match(r.stderr, /not above the current tier 1/);
-  }
-  let r = await runCli(['journal', 'tier', RUN, '2', '--note', 'harder'], env());
+test('cli: an old journal with tier events is still read and appended to', async () => {
+  appendEvent(RUN, 'run_started', { workflow: 'ship', tier: 1 });
+  appendEvent(RUN, 'tier', { tier: 2, previous: 1 });
+  let r = await runCli(['journal', 'step', RUN, 'plan', 'done'], env());
   assert.equal(r.code, 0, r.stderr);
-  r = await runCli(['journal', 'tier', RUN, '2'], env());
+  assert.equal(r.stdout, 'step #3\n');
+  assert.equal(readJournal(RUN)[2].workflow, 'ship');
+  r = await runCli(['journal', 'tier', RUN, '3'], env());
   assert.equal(r.code, 1);
-  assert.equal(readJournal(RUN).filter((e) => e.kind === 'tier').length, 1);
+  assert.match(r.stderr, /unknown subcommand 'tier'/);
 });
 
 test('cli: bad input exits 1; --help exits 0', async () => {

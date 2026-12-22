@@ -59,19 +59,6 @@ document.addEventListener('DOMContentLoaded', () => {
     a.title = url;
     return a;
   }
-  function tierChips(sessionId) {
-    const out = [];
-    for (const runId of state?.links?.sessions?.[sessionId] ?? []) {
-      const t = state.runTiers?.[runId];
-      if (t !== undefined && t !== null) {
-        const tier = typeof t === 'object' ? t.tier : t;
-        const c = el('span', 'badge tier', 'T' + String(tier).replace(/^T/i, ''));
-        c.title = 'run ' + runId;
-        out.push(c);
-      }
-    }
-    return out;
-  }
   const add = (parent, ...kids) => { for (const k of kids) if (k) parent.append(k); return parent; };
 
   // ---------- header ----------
@@ -140,7 +127,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const m = el('span', 'meta');
     add(m, statusBadge(s.status));
     if (s.attention) { const a = el('span', 'attn', '‼'); a.title = 'needs attention'; a.setAttribute('aria-label', 'needs attention'); m.append(a); }
-    for (const t of tierChips(s.id)) m.append(t);
     add(m, costBadge(s.cost));
     m.append(el('span', 'model', shortModel(s.model)));
     m.append(el('span', 'time num', elapsed(s)));
@@ -287,12 +273,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (d) {
       const agents = (d.agents ?? []).filter((a) => !onlyToolUseId || a.toolUseId === onlyToolUseId);
       if (!onlyToolUseId) {
-        if (d.tiers?.length) {
-          section(box, 'Tier history');
-          const ul = el('ul', 'tree');
-          for (const t of d.tiers) ul.append(el('li', null, 'T' + t.tier + ' · ' + fmtTime(t.ts) + (t.note ? ' — ' + t.note : '')));
-          box.append(ul);
-        }
         if (d.decisions?.length) {
           section(box, 'Decisions');
           const ul = el('ul', 'tree');

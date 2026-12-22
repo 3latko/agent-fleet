@@ -72,7 +72,7 @@ main { padding: 10px 14px 40px; container-type: inline-size; container-name: mai
 .st-stopped { color: var(--stopped); border-style: dotted; }
 .st-stopped::before { content: "■"; font-size: 8px; }
 .attn { color: var(--waiting); font-weight: 900; }
-.badge.cost-b, .badge.tier, .badge.chip { color: var(--fg); border-color: var(--line); }
+.badge.cost-b, .badge.chip { color: var(--fg); border-color: var(--line); }
 a.chip { text-decoration: none; color: var(--accent); border-color: var(--accent); }
 .empty { padding: 14px; color: var(--muted); }
 

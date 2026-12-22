@@ -1,9 +1,8 @@
 # Repo policy
 
 A repository adjusts the fleet with one file: `.claude/agent-fleet.json`. The file is optional.
-Without it, the defaults below apply. Repo policy wins over the user config
-(`~/.agent-fleet/config.json`) for push mode, reviewers, protected branches, commit style and
-checks.
+Without it, the defaults below apply. The user config (`~/.agent-fleet/config.json`) does not
+change any of these settings.
 
 ## How the file is found
 
@@ -42,7 +41,7 @@ The error message names the file and the key. Fix the file; the fleet does not g
   "instructions": null,
   "hotFiles": [],
   "hardSignalPaths": [],
-  "parallel": { "maxAgents": 3 }
+  "parallel": { "maxAgents": 1 }
 }
 ```
 
@@ -50,39 +49,41 @@ The error message names the file and the key. Fix the file; the fleet does not g
 
 | Key | Default | Meaning |
 |---|---|---|
-| `push` | `"auto"` | `auto`: the git-operator pushes the run branch and opens the PR. `ask`: the run stops after the commit and pushes only once you ask (see "Push mode"). |
+| `push` | `"auto"` | `auto`: `fleet run pr` pushes the run branch and opens the PR. `ask`: it refuses until you have asked for the push (see "Push mode"). |
 | `baseBranch` | `null` | Branch that runs start from and PRs target. `null` means the remote's default branch. |
-| `protectedBranches` | `["main", "master"]` | Branches no agent ever pushes to. |
-| `reviewers.default` | `[]` | GitHub logins to request on a PR the fleet opens. |
+| `protectedBranches` | `["main", "master"]` | Branches the fleet never pushes to. A list here replaces the default. |
+| `reviewers.default` | `[]` | GitHub logins to request on a PR the fleet opens or updates. The author is left out. |
 | `reviewers.byAuthor` | `{}` | Login to a list of reviewers. When that login wrote the PR, these reviewers are requested instead of `reviewers.default`. |
-| `commit.style` | `"conventional"` | Commit subject style: Conventional Commits, `type(scope): subject`. |
-| `commit.subjectPattern` | `null` | An optional extra rule for the subject, for example a task ID. `null` means none. |
-| `checks` | `[]` | Commands that must exit 0 before a commit. Empty: the implementor works out the project's own test command. |
-| `rules` | `["AGENTS.md", "CLAUDE.md"]` | Files every agent reads first, if they exist. |
-| `instructions` | `null` | Repo-relative path of a Markdown file with extra rules for the fleet. Every agent reads it after `rules`. |
-| `hotFiles` | `[]` | Files that many tasks would touch, such as a lockfile or a route table. Only the last task of a run (`Integrate and verify`) may change them. |
-| `hardSignalPaths` | `[]` | Paths that count as a hard signal: a change there forces tier T2 or higher and gets an `opus` reviewer. |
-| `parallel.maxAgents` | `3` | Most agents started in one batch. |
+| `commit.style` | `"conventional"` | `conventional`: `fleet run commit` requires a Conventional Commit subject, `type(scope): subject`. Any other value turns that check off. |
+| `commit.subjectPattern` | `null` | An extra regular expression the subject must match, for example a task ID. `null` means none. |
+| `checks` | `[]` | Commands that must exit 0. `fleet run commit` runs them before a commit, and `fleet run pr` before a push unless they already passed on that commit. Empty: the main chat or the builder works out the project's own test command, and `fleet run` says `no checks ran`. |
+| `rules` | `["AGENTS.md", "CLAUDE.md"]` | Files that hold the repo's rules. Claude Code already loads `CLAUDE.md` and what it imports, so a helper reads only the ones it wasn't given. |
+| `instructions` | `null` | Repo-relative path of a Markdown file with extra rules for the fleet, for the `builder` and the `reviewer`. |
+| `hotFiles` | `[]` | No longer used. Still accepted, so an existing policy file keeps working. |
+| `hardSignalPaths` | `[]` | Paths that count as a hard signal: a change there needs a plan, your yes, and a review by an `opus` `reviewer`. |
+| `parallel.maxAgents` | `1` | Most `builder` or `reviewer` helpers running at once. A `scout` doesn't count. You can also ask for parallel work. |
 
 ## Push mode
 
-Whatever the mode, only `agent/run-*` branches leave the machine. Never a protected branch, a tag,
-a force push or a branch delete. The fleet never merges a PR.
+Whatever the mode, the fleet never pushes to a protected branch, never pushes a tag, never
+force pushes, never deletes a remote branch and never merges a PR. `fleet run pr` pushes only
+`agent/run-<run-id>`; a `builder` fixing a PR's review comments pushes only that PR's own branch.
 
-- `auto`: after the commit, the git-operator pushes `agent/run-<run-id>` and opens the PR.
+- `auto`: after the commit, and the review when one is needed, the main chat runs `fleet run pr`,
+  which checks the work, pushes `agent/run-<run-id>` and opens the PR.
 - `ask`: the run stops after the commit. To push, say `/agent-fleet:ship --pr`, or ask for a PR
-  in words ("open a PR", "push it"). If you haven't, the orchestrator asks once: "Push and open
-  the PR?". On a yes it records `fleet run approve-push <run-id>`. The git-operator guard refuses
-  the push while that record is missing.
+  in words ("open a PR", "push it"). If you haven't, the main chat asks once: "Push and open
+  the PR?". On a yes it records `fleet run approve-push <run-id>`. `fleet run pr` refuses to
+  push while that record is missing.
 
 ## Example 1: no file (a personal repo)
 
 Create nothing. The defaults apply: `push: auto`, protected `main` and `master`, no reviewers, no
-checks, rules `AGENTS.md` and `CLAUDE.md`, up to 3 agents per batch.
+checks, rules `AGENTS.md` and `CLAUDE.md`, one `builder` or `reviewer` at a time.
 
 ## Example 2: a team repo
 
-A team repo where agents must not push without being asked, `main` and `release` are
+A team repo where the fleet must not push without being asked, `main` and `release` are
 protected, and two people review each other's PRs.
 
 ```json

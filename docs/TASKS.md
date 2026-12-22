@@ -423,7 +423,7 @@ Decisions D24–D39. Do M9 in this order; the plugin works again after T93.
 - build: `ship` as in D27 with a resume path (D32) and unattended mode (D31), at most 6 KB; the hard-signal list and the helper and effort table (§4.9) go in `skills/ship/references/helpers.md`. `ask`: read directly, `scout` for a wide search. `discuss`: the main chat lays out the options itself. `pr-review`: `reviewer`, same posting rules as now. `pr-fix`: one PR is fixed in the main chat, two or more get one `builder` each. The style is rewritten from D33, at most 3 KB: when to hand over, one builder per task, what it must not read, resuming a builder, and reporting to the user. `ship` works in both: directly, or with the task handed to a builder when the style is on. All of them: builder briefs without the main checkout's path (D35), at most two tries (D37), one helper at a time unless the user or the policy says otherwise (D38). The board's buttons use the new names, and "Review all" no longer asks for all reviewers in parallel.
 - acceptance: `npm test`; `grep -rnE "planner|task-splitter|implementor|git-operator|pr-fixer|pr-reviewer|visualizer" agents skills output-styles hooks board lib README.md` finds nothing.
 
-### [ ] T94: Remove what nothing uses, and one helper at a time
+### [x] T94: Remove what nothing uses, and one helper at a time
 - wave: 25
 - by: builder
 - files: `lib/policy.mjs`, `lib/cli/run.mjs`, `lib/cli/journal.mjs`, `lib/publish.mjs`, `lib/shell-normalize.mjs` (a comment), `skills/ship/**`, `README.md`, `board/state/index.mjs`, `board/public/app.js`, `board/public/style.css`, `docs/POLICY.md`, and the tests of those files

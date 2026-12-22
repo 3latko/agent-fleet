@@ -70,7 +70,7 @@ test('/api/state has the session, its agents and counts', async () => {
     for (const name of order) assert.equal((await post(board, hook(`${name}.json`))).status, 202);
     const { status, body } = await getJson(board, '/api/state');
     assert.equal(status, 200);
-    assert.deepEqual(Object.keys(body).sort(), ['counts', 'groups', 'links', 'runTiers']);
+    assert.deepEqual(Object.keys(body).sort(), ['counts', 'groups', 'links']);
     const s = body.groups[0].sessions[0];
     assert.equal(s.id, 'sess-aaaa1111');
     assert.equal(s.agents.length >= 1, true);
@@ -149,14 +149,14 @@ test('run details, links, tiers, brief text and path safety', async () => {
 
     const { status, body } = await getJson(board, `/api/runs/${RUN}`);
     assert.equal(status, 200);
-    assert.deepEqual(Object.keys(body).sort(), ['agents', 'decisions', 'events', 'runId', 'tiers', 'tree']);
-    assert.deepEqual(body.tiers.map((t) => t.tier), [1, 2]);
+    assert.deepEqual(Object.keys(body).sort(), ['agents', 'decisions', 'events', 'runId', 'tree']);
+    // The journal is an old one: its tier events are read, and nothing about them is shown.
+    assert.doesNotMatch(JSON.stringify({ events: body.events, tree: body.tree }), /tier/);
     assert.equal(body.tree.length, 2); // run_started (root) and the decision line (no causedBy)
     const root = body.tree[0];
     assert.equal(root.kind, 'run_started');
-    assert.deepEqual(root.children.map((c) => c.kind), ['delegation', 'tier']);
+    assert.deepEqual(root.children.map((c) => c.kind), ['delegation', 'run_ended']);
     assert.equal(root.children[0].children[0].kind, 'delegation_done');
-    assert.equal(root.children[1].children[0].kind, 'run_ended');
     assert.equal(typeof root.children[0].summary, 'string');
     assert.equal(body.agents.length, 1);
     const a = body.agents[0];
@@ -171,7 +171,7 @@ test('run details, links, tiers, brief text and path safety', async () => {
     assert.ok(body.decisions.includes('D9: journal decision'));
 
     const st = (await getJson(board, '/api/state')).body;
-    assert.equal(st.runTiers[RUN], 2);
+    assert.doesNotMatch(JSON.stringify(st.links), /tier/);
     assert.deepEqual(st.links.runs[RUN], { sessions: ['sess-aaaa1111'], prUrl: 'https://github.com/example-org/demo/pull/42' });
     assert.ok(st.links.sessions['sess-aaaa1111'].includes(RUN));
     assert.ok(st.links.sessions['sess-aaaa1111'].includes('20261217-1830-fix-login')); // from the prompt's run id
@@ -255,4 +255,17 @@ test('fsReader.repoOf finds the main repo from a repo and from a linked worktree
     rmSync(wt, { recursive: true, force: true });
     rmSync(repo, { recursive: true, force: true });
   }
+});
+
+test('the PR url that `fleet run pr` journals links the run, and a ci event shows its result', async () => {
+  await withBoard(async (board) => {
+    const id = '20261222-1200-pr-link';
+    appendEvent(id, 'run_started', { workflow: 'ship' });
+    appendEvent(id, 'step', { step: 'pr', status: 'done', prUrl: 'https://github.com/example-org/demo/pull/7' });
+    appendEvent(id, 'ci', { pr: 7, result: 'pass' });
+    const st = (await getJson(board, '/api/state')).body;
+    assert.equal(st.links.runs[id].prUrl, 'https://github.com/example-org/demo/pull/7');
+    const { body } = await getJson(board, `/api/runs/${id}`);
+    assert.deepEqual(body.tree.map((n) => n.summary).filter((x) => x.startsWith('ci')), ['ci pass']);
+  });
 });

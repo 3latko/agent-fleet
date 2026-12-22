@@ -32,7 +32,7 @@ policy: <path inside the worktree, or "defaults">   (reviewer only)
 
 - A builder or reviewer brief never names the main checkout, or a policy path outside the worktree.
 - `acceptance` is the policy's `checks`, or else the project's test command. If the policy file isn't committed, the worktree doesn't have it: put its `instructions` in the brief.
-- `files`: leave it out when the builder plans the task itself. `fleet run pr` allows only the files listed across a run's builder briefs, once any brief lists some. So a later brief lists its extra files, and if no earlier brief had `files`, leave it out.
+- `files`: leave it out when the builder plans the task itself. The run's first builder brief decides: without a `files` line, `fleet run pr` refuses no file and prints the changed ones, whatever later briefs say. With one, it allows only the files listed across the run's builder briefs, so a later brief lists its extra files.
 
 A helper returns `status: done | plan-ready | escalate | blocked | failed` and at most 20 lines. Resume the same helper with SendMessage.
 

@@ -27,14 +27,13 @@ async function newRun(...extra) {
 }
 
 test('new creates folder, branch, worktree, exclude line and journal start', async () => {
-  const r = await newRun('--tier', '1', '--issue', '#7');
+  const r = await newRun('--issue', '#7');
   const id = field(r.stdout, 'run id');
   assert.match(id, /^\d{8}-\d{4}-fix-the-login-redirect$/);
   assert.equal(field(r.stdout, 'run dir'), join(home.dir, 'runs', id));
   assert.equal(field(r.stdout, 'repo'), repo);
   assert.equal(field(r.stdout, 'worktree'), join(repo, '.worktrees', id));
   assert.equal(field(r.stdout, 'branch'), `agent/run-${id}`);
-  assert.equal(field(r.stdout, 'tier'), 'T1');
   assert.equal(field(r.stdout, 'policy'), 'defaults');
   assert.ok(existsSync(join(home.dir, 'runs', id)));
   assert.ok(existsSync(join(repo, '.worktrees', id, 'README.md')));
@@ -45,7 +44,6 @@ test('new creates folder, branch, worktree, exclude line and journal start', asy
   assert.equal(first.kind, 'run_started');
   assert.equal(first.seq, 1);
   assert.equal(first.workflow, 'ship');
-  assert.equal(first.tier, 1);
   assert.equal(first.issue, '#7');
 });
 
@@ -83,12 +81,15 @@ test('approve-push writes the file and journals a step', async () => {
   assert.equal(ev.step, 'push');
 });
 
-test('status shows tier, steps and pr; a missing run fails cleanly', async () => {
-  const id = field((await newRun('--tier', '2')).stdout, 'run id');
+test('status shows steps and pr; a missing run fails cleanly', async () => {
+  const id = field((await newRun()).stdout, 'run id');
+  // Old journals hold tier events; status reads past them.
+  const { appendEvent } = await import('../lib/journal.mjs');
+  appendEvent(id, 'tier', { tier: 2, previous: null });
   await runCli(['journal', 'step', id, 'plan', 'done'], env());
   const r = await runCli(['run', 'status', id], env());
   assert.equal(r.code, 0, r.stderr);
-  assert.match(r.stdout, /tier: T2/);
+  assert.doesNotMatch(r.stdout, /tier/);
   assert.match(r.stdout, /step: plan done/);
   assert.match(r.stdout, /pr: none/);
   const missing = await runCli(['run', 'status', '20260101-0000-nothing'], env());

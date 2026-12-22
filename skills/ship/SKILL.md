@@ -62,7 +62,7 @@ Write the PR body to `<run dir>/pr.md`: what changed, decisions, tests run. Then
 
 `fleet run pr <run-id> --title "<title>" --body-file <run dir>/pr.md`
 
-It checks the work, then pushes the run branch. If it refuses, fix the cause; never use `git push`. Never merge, force push, tag or delete a remote branch. Pass on any test files it says lost lines, and "no checks ran".
+It checks the work, then pushes the run branch. If it refuses, fix the cause; never use `git push`. Add `--allow-file <path>` only for a file you checked belongs to the change, such as one a review fix needed. Never merge, force push, tag or delete a remote branch. Pass on any test files it says lost lines, and "no checks ran".
 
 ## 6. CI, report, cleanup
 
