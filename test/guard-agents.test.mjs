@@ -10,7 +10,7 @@ import { splitCommands } from '../lib/shell-split.mjs';
 const SCRIPT = join(ROOT, 'hooks', 'scripts', 'guard-agents.mjs');
 const SCOUT = 'agent-fleet:scout';
 const REVIEWER = 'agent-fleet:reviewer';
-const WORKER = 'agent-fleet:worker';
+const BUILDER = 'agent-fleet:builder';
 const RUN = '20261217-1830-fix-login';
 
 let home;
@@ -39,7 +39,7 @@ after(() => {
 
 const call = (agent, command, extra = {}) => {
   const { cwd, env, ...rest } = extra;
-  const input = { session_id: 's', cwd: cwd ?? (agent === WORKER ? runWt : ROOT), hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, ...rest };
+  const input = { session_id: 's', cwd: cwd ?? (agent === BUILDER ? runWt : ROOT), hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, ...rest };
   if (agent) {
     input.agent_id = 'a1';
     input.agent_type = agent;
@@ -109,7 +109,7 @@ tc('main chat inside a fleet run: no raw push, no merge', async () => {
 
 tc('a non-fleet subagent is not guarded', async () => {
   await allowed('some-plugin:other', 'git push -f origin main', { cwd: runWt });
-  await allowed('worker', 'git push -f origin main', { cwd: runWt });
+  await allowed('builder', 'git push -f origin main', { cwd: runWt });
 });
 
 tc('other tools are ignored', async () => {
@@ -199,7 +199,7 @@ tc('reviewer: release, workflow run and issue writes are denied', async () => {
 
 tc('chained and nested commands are all checked', async () => {
   await denied(REVIEWER, 'git status && git push -f');
-  await denied(WORKER, 'git status && git push -f origin HEAD:feature/login', { cwd: prWt });
+  await denied(BUILDER, 'git status && git push -f origin HEAD:feature/login', { cwd: prWt });
   await denied(REVIEWER, 'echo $(git push origin HEAD)');
   await denied(REVIEWER, 'echo `gh pr merge 3`');
   await denied(REVIEWER, 'true; gh pr merge 3');
@@ -212,13 +212,13 @@ tc('chained and nested commands are all checked', async () => {
 
 tc('unreadable commands that mention push, gh api or gh pr are denied; others pass', async () => {
   await denied(REVIEWER, 'echo "git push');
-  await denied(WORKER, 'gh pr merge $(echo');
-  await denied(WORKER, 'gh api repos/o/r/issues/1/comments -f body="oops', { cwd: prWt });
+  await denied(BUILDER, 'gh pr merge $(echo');
+  await denied(BUILDER, 'gh api repos/o/r/issues/1/comments -f body="oops', { cwd: prWt });
   await allowed(REVIEWER, 'echo "unterminated');
 });
 
 tc('a heredoc that mentions push does not trigger a rule', async () => {
-  await allowed(WORKER, 'git commit -m "$(cat <<\'EOF\'\nfix: push handling\nEOF\n)"', { cwd: prWt });
+  await allowed(BUILDER, 'git commit -m "$(cat <<\'EOF\'\nfix: push handling\nEOF\n)"', { cwd: prWt });
 });
 
 // ---- scout ----
@@ -232,9 +232,9 @@ tc('scout: shares the read-only rules', async () => {
   await denied(REVIEWER, 'node /plugin/bin/fleet run approve-push r');
 });
 
-// ---- worker on a PR head branch ----
+// ---- builder on a PR head branch ----
 
-tc('worker on a PR branch: pushes to the head branch are allowed', async () => {
+tc('builder on a PR branch: pushes to the head branch are allowed', async () => {
   for (const c of [
     'git push origin HEAD:feature/login',
     'git push origin feature/login',
@@ -243,10 +243,10 @@ tc('worker on a PR branch: pushes to the head branch are allowed', async () => {
     'git push origin refs/heads/feature/login',
     'git -C . push origin HEAD:feature/login',
     'git commit -m x',
-  ]) await allowed(WORKER, c, { cwd: prWt });
+  ]) await allowed(BUILDER, c, { cwd: prWt });
 });
 
-tc('worker on a PR branch: unsafe pushes are denied', async () => {
+tc('builder on a PR branch: unsafe pushes are denied', async () => {
   for (const c of [
     'git push',
     'git push origin',
@@ -269,25 +269,25 @@ tc('worker on a PR branch: unsafe pushes are denied', async () => {
     'git push origin $BRANCH',
     'git push origin "$(git branch --show-current)"',
     'git push origin feature/login other',
-  ]) await denied(WORKER, c, { cwd: prWt });
+  ]) await denied(BUILDER, c, { cwd: prWt });
 });
 
-tc('worker: a protected, detached or unreadable branch gets the stricter rules', async () => {
+tc('builder: a protected, detached or unreadable branch gets the stricter rules', async () => {
   const onMain = join(home.dir, 'on-main');
   const own = tempRepo();
   git(own, 'checkout', '-q', '-b', 'other');
   git(own, 'worktree', 'add', '-q', onMain, 'main');
-  await denied(WORKER, 'git push origin HEAD:main', { cwd: onMain });
-  await denied(WORKER, 'git push origin main', { cwd: onMain });
+  await denied(BUILDER, 'git push origin HEAD:main', { cwd: onMain });
+  await denied(BUILDER, 'git push origin main', { cwd: onMain });
   git(onMain, 'checkout', '-q', '--detach');
-  await denied(WORKER, 'git push origin HEAD:x', { cwd: onMain });
-  await denied(WORKER, 'gh pr comment 1 -b x', { cwd: join(home.dir, 'nowhere') });
-  await denied(WORKER, 'gh pr comment 1 -b x', { cwd: mainRepoDir });
-  await denied(WORKER, 'git push origin HEAD', { cwd: userRepo });
+  await denied(BUILDER, 'git push origin HEAD:x', { cwd: onMain });
+  await denied(BUILDER, 'gh pr comment 1 -b x', { cwd: join(home.dir, 'nowhere') });
+  await denied(BUILDER, 'gh pr comment 1 -b x', { cwd: mainRepoDir });
+  await denied(BUILDER, 'git push origin HEAD', { cwd: userRepo });
   rmSync(own, { recursive: true, force: true });
 });
 
-tc('worker on a PR branch: pr and api rules', async () => {
+tc('builder on a PR branch: pr and api rules', async () => {
   for (const c of [
     'gh pr view 5',
     'gh pr edit 5 --add-reviewer alice',
@@ -299,7 +299,7 @@ tc('worker on a PR branch: pr and api rules', async () => {
     'gh api repos/o/r/pulls/5/requested_reviewers --method POST -f \'reviewers[]=alice\'',
     'gh api repos/o/r/pulls/5/comments',
     'gh api graphql -f query=\'query { viewer { login } }\'',
-  ]) await allowed(WORKER, c, { cwd: prWt });
+  ]) await allowed(BUILDER, c, { cwd: prWt });
   for (const c of [
     'gh pr merge 5',
     'gh pr close 5',
@@ -317,12 +317,12 @@ tc('worker on a PR branch: pr and api rules', async () => {
     'gh api repos/o/r/git/refs -f ref=refs/heads/x',
     'gh release create v1',
     'gh workflow run ci.yml',
-  ]) await denied(WORKER, c, { cwd: prWt });
+  ]) await denied(BUILDER, c, { cwd: prWt });
 });
 
-// ---- worker on a run branch: what the git-operator used to do is refused ----
+// ---- builder on a run branch: what the git-operator used to do is refused ----
 
-tc('worker on a run branch: no push of any kind', async () => {
+tc('builder on a run branch: no push of any kind', async () => {
   for (const c of [
     `git push -u origin agent/run-${RUN}`,
     'git push origin main',
@@ -338,11 +338,11 @@ tc('worker on a run branch: no push of any kind', async () => {
     'git push',
     'git branch -D agent/run-old',
     'git branch --delete agent/run-old',
-  ]) await denied(WORKER, c);
-  await denied(WORKER, `git -C ${runWt} push origin HEAD`, { cwd: prWt });
+  ]) await denied(BUILDER, c);
+  await denied(BUILDER, `git -C ${runWt} push origin HEAD`, { cwd: prWt });
 });
 
-tc('worker on a run branch: no merge, review, comment or publishing', async () => {
+tc('builder on a run branch: no merge, review, comment or publishing', async () => {
   for (const c of [
     'gh pr merge 3',
     'gh pr review 3 --approve',
@@ -354,12 +354,12 @@ tc('worker on a run branch: no merge, review, comment or publishing', async () =
     'fleet run pr r --title t --body-file b',
     'fleet run approve-push r',
     'xargs fleet run approve-push',
-  ]) await denied(WORKER, c);
+  ]) await denied(BUILDER, c);
 });
 
-// ---- worker on a run branch: the implementor's rules ----
+// ---- builder on a run branch: the implementor's rules ----
 
-tc('worker on a run branch: commit, push and gh pr writes are denied', async () => {
+tc('builder on a run branch: commit, push and gh pr writes are denied', async () => {
   for (const c of [
     'git commit -m x',
     `git -C ${runWt} commit -am x`,
@@ -370,10 +370,10 @@ tc('worker on a run branch: commit, push and gh pr writes are denied', async () 
     'gh pr merge 1',
     'gh pr comment 1 -b x',
     'gh api -X POST repos/o/r/issues/1/comments',
-  ]) await denied(WORKER, c);
+  ]) await denied(BUILDER, c);
 });
 
-tc('worker on a run branch: normal work is allowed', async () => {
+tc('builder on a run branch: normal work is allowed', async () => {
   for (const c of [
     'git status --short',
     'git diff --stat',
@@ -384,23 +384,23 @@ tc('worker on a run branch: normal work is allowed', async () => {
     'node --test test/x.test.mjs',
     'gh pr view 1',
     'gh api repos/o/r/pulls/1',
-  ]) await allowed(WORKER, c);
+  ]) await allowed(BUILDER, c);
 });
 
-test('worker on a run branch: keyword and eval wrappers are still seen through', async () => {
+test('builder on a run branch: keyword and eval wrappers are still seen through', async () => {
   for (const c of ['{ git push origin x; }', 'if true; then git push origin x; fi', '! git push origin x', 'bash -lc "git push origin x"', 'eval "git push origin x"']) {
-    const r = await runHook(SCRIPT, { tool_name: 'Bash', agent_type: WORKER, agent_id: 'a', cwd: runWt, tool_input: { command: c } });
+    const r = await runHook(SCRIPT, { tool_name: 'Bash', agent_type: BUILDER, agent_id: 'a', cwd: runWt, tool_input: { command: c } });
     assert.equal(r.json?.hookSpecificOutput?.permissionDecision, 'deny', c);
   }
 });
 
-// ---- worker and the main checkout (D35) ----
+// ---- builder and the main checkout (D35) ----
 
-const edit = (tool, file, cwd = mainRepoDir, agent = WORKER) =>
+const edit = (tool, file, cwd = mainRepoDir, agent = BUILDER) =>
   runHook(SCRIPT, { tool_name: tool, agent_type: agent, agent_id: 'a', cwd, tool_input: { file_path: file } }, { FLEET_HOME: home.dir });
 const isDeny = (r) => r.json?.hookSpecificOutput?.permissionDecision === 'deny';
 
-test('worker: no Edit or Write in the main checkout, both allowed in a linked worktree inside it', async () => {
+test('builder: no Edit or Write in the main checkout, both allowed in a linked worktree inside it', async () => {
   for (const tool of ['Edit', 'Write', 'MultiEdit']) {
     assert.ok(isDeny(await edit(tool, join(mainRepoDir, 'README.md'))), tool);
     assert.ok(isDeny(await edit(tool, 'new/deep/file.js')), tool);
@@ -415,14 +415,14 @@ test('worker: no Edit or Write in the main checkout, both allowed in a linked wo
   assert.equal((await edit('Write', join(tmpdir(), 'loose.txt'))).stdout, '');
 });
 
-test('only a worker is kept from editing the main checkout', async () => {
+test('only a builder is kept from editing the main checkout', async () => {
   const file = join(mainRepoDir, 'README.md');
   assert.equal((await edit('Edit', file, mainRepoDir, 'some:other')).stdout, '');
   const r = await runHook(SCRIPT, { tool_name: 'Edit', cwd: runWt, tool_input: { file_path: file } });
   assert.equal(r.stdout, '');
 });
 
-tc('worker: no state-changing git in the main checkout', async () => {
+tc('builder: no state-changing git in the main checkout', async () => {
   const cwd = mainRepoDir;
   for (const c of [
     'git reset --hard',
@@ -438,16 +438,16 @@ tc('worker: no state-changing git in the main checkout', async () => {
     'git add -A',
     'bash -c "git reset --hard"',
     'git reset --hard "oops',
-  ]) await denied(WORKER, c, { cwd });
-  await denied(WORKER, `cd ${mainRepoDir} && git reset --hard`);
-  await denied(WORKER, `git -C ${mainRepoDir} reset --hard`);
-  await denied(WORKER, `git --git-dir ${mainRepoDir}/.git --work-tree ${mainRepoDir} checkout .`);
+  ]) await denied(BUILDER, c, { cwd });
+  await denied(BUILDER, `cd ${mainRepoDir} && git reset --hard`);
+  await denied(BUILDER, `git -C ${mainRepoDir} reset --hard`);
+  await denied(BUILDER, `git --git-dir ${mainRepoDir}/.git --work-tree ${mainRepoDir} checkout .`);
   for (const c of ['git status', 'git log --oneline', 'git diff', 'git stash list', 'git clean -n', 'git fetch origin', 'git branch --list']) {
-    await allowed(WORKER, c, { cwd });
+    await allowed(BUILDER, c, { cwd });
   }
-  await allowed(WORKER, 'git reset --hard', { cwd: runWt });
-  await allowed(WORKER, `cd ${runWt} && git reset --hard`, { cwd });
-  await allowed(WORKER, `git -C ${prWt} reset --hard`, { cwd });
+  await allowed(BUILDER, 'git reset --hard', { cwd: runWt });
+  await allowed(BUILDER, `cd ${runWt} && git reset --hard`, { cwd });
+  await allowed(BUILDER, `git -C ${prWt} reset --hard`, { cwd });
 });
 
 // ---- wiring ----
@@ -464,7 +464,7 @@ test('the guard runs through a symlinked plugin directory', async () => {
   const link = join(dir, 'plugin');
   symlinkSync(ROOT, link);
   try {
-    const r = await runHook(join(link, 'hooks', 'scripts', 'guard-agents.mjs'), { tool_name: 'Bash', agent_type: WORKER, agent_id: 'a', cwd: runWt, tool_input: { command: 'git push' } });
+    const r = await runHook(join(link, 'hooks', 'scripts', 'guard-agents.mjs'), { tool_name: 'Bash', agent_type: BUILDER, agent_id: 'a', cwd: runWt, tool_input: { command: 'git push' } });
     assert.ok(isDeny(r));
   } finally {
     rmSync(dir, { recursive: true, force: true });

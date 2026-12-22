@@ -111,15 +111,15 @@ test('only named files are committed, with trailers and checks.json', async () =
   assert.deepEqual(record.checks, ['true']);
 });
 
-test('the trailers name the worker and keep one Co-Authored-By; a deleted file can be named', async () => {
+test('the trailers name the builder and keep one Co-Authored-By; a deleted file can be named', async () => {
   const { appendEvent } = await import('../lib/journal.mjs');
-  appendEvent(id, 'delegation', { agent: 'agent-fleet:worker', model: 'sonnet', brief: 'goal' });
+  appendEvent(id, 'delegation', { agent: 'agent-fleet:builder', model: 'sonnet', brief: 'goal' });
   writeFileSync(join(tools, 'msg'), 'Why.\n\nCo-Authored-By: A <a@example.com>\nCo-Authored-By: B <b@example.com>\n');
   unlinkSync(join(wt, 'README.md'));
   const r = await commit(['README.md'], ['--body-file', join(tools, 'msg')]);
   assert.equal(r.code, 0, r.stderr);
   const message = g(wt, 'log', '-1', '--format=%B');
-  assert.match(message, /Agent: worker\nModel: sonnet\nCo-Authored-By: A <a@example\.com>$/);
+  assert.match(message, /Agent: builder\nModel: sonnet\nCo-Authored-By: A <a@example\.com>$/);
   assert.doesNotMatch(message, /B <b@/);
 });
 
@@ -228,21 +228,21 @@ test('gate: a failing check blocks, and checks that passed on the commit do not 
   assert.ok(!onRemote());
 });
 
-test('gate: a file outside the worker brief blocks; without a list the files are printed', async () => {
+test('gate: a file outside the builder brief blocks; without a list the files are printed', async () => {
   await committed('a.txt');
   let r = await pr('--check');
   assert.equal(r.code, 0, r.stderr);
   assert.match(r.stdout, /changed files:\n {2}a\.txt/);
 
   const { appendEvent } = await import('../lib/journal.mjs');
-  appendEvent(id, 'delegation', { agent: 'agent-fleet:worker', brief: `run id: ${id}\nfiles: a.txt, ${join(wt, 'src')}/\n\ngoal` });
+  appendEvent(id, 'delegation', { agent: 'agent-fleet:builder', brief: `run id: ${id}\nfiles: a.txt, ${join(wt, 'src')}/\n\ngoal` });
   await committed('src/b.txt');
   r = await pr('--check');
   assert.equal(r.code, 0, r.stderr);
   await committed('stray.txt');
   r = await pr();
   assert.equal(r.code, 1);
-  assert.match(r.stderr, /outside the worker brief's files\nstray\.txt/);
+  assert.match(r.stderr, /outside the builder brief's files\nstray\.txt/);
   assert.ok(!onRemote());
 });
 

@@ -16,7 +16,7 @@ import { isRunId } from '../../lib/runid.mjs';
 export const AGENTS = {
   'agent-fleet:scout': 'scout',
   'agent-fleet:reviewer': 'reviewer',
-  'agent-fleet:worker': 'worker',
+  'agent-fleet:builder': 'builder',
 };
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -133,9 +133,9 @@ function inMainCheckout(path) {
   }
 }
 
-// Which rules a worker gets in `dir`. Only a linked worktree on an unprotected branch that is
+// Which rules a builder gets in `dir`. Only a linked worktree on an unprotected branch that is
 // not a run branch counts as a PR head branch; anything else gets the stricter set.
-function workerRules(dir) {
+function builderRules(dir) {
   const branch = currentBranch(dir);
   if (!branch || RUN_BRANCH.test(branch) || inMainCheckout(dir)) return 'run';
   return isProtected(policyFor(dir) ?? DEFAULT_POLICY, branch) ? 'run' : 'pr';
@@ -150,7 +150,7 @@ const inRunWorktree = (dir) => {
 // The main chat is guarded only inside a fleet run (D28).
 const inFleetRun = (dir) => inRunWorktree(dir) || RUN_BRANCH.test(currentBranch(dir) ?? '');
 
-// A worker's push from a PR head branch. Returns a deny reason or null.
+// A builder's push from a PR head branch. Returns a deny reason or null.
 function checkPush(args, dir) {
   const p = parsePush(args);
   if (p.force) return 'Force pushes are not allowed. Add a new commit and push normally.';
@@ -185,7 +185,7 @@ function checkPush(args, dir) {
     if (dst === 'HEAD') return 'Detached HEAD: check out the branch first.';
     if (isProtected(policy, dst)) return `Pushing to the protected branch "${dst}" is not allowed.`;
     if (!head) return 'The worktree is not on a branch, so the PR head branch can\'t be checked.';
-    if (dst !== head) return `A worker pushes only the PR head branch ("${head}"), not "${dst}".`;
+    if (dst !== head) return `A builder pushes only the PR head branch ("${head}"), not "${dst}".`;
     if (src !== 'HEAD' && src !== head) return 'Push HEAD or the head branch.';
   }
   return null;
@@ -203,7 +203,7 @@ function changesState(sub, args) {
   return STATE_CHANGING.has(sub);
 }
 
-const MAIN_CHECKOUT = 'A worker never changes the main checkout. Work in the worktree your brief names (git -C <worktree> …).';
+const MAIN_CHECKOUT = 'A builder never changes the main checkout. Work in the worktree your brief names (git -C <worktree> …).';
 
 function checkGit(who, argv, cwd) {
   const { sub, args, dir } = parseGit(argv, cwd);
@@ -213,7 +213,7 @@ function checkGit(who, argv, cwd) {
       ? 'In a fleet run, push with fleet run pr <run>, which checks the work first. Never force, delete or push tags or a protected branch.'
       : null;
   }
-  if (who !== 'worker') {
+  if (who !== 'builder') {
     if (sub === 'push') return `The ${who} is read-only: no git push.`;
     if (['commit', 'merge', 'rebase', 'cherry-pick', 'revert', 'am'].includes(sub)) return `The ${who} is read-only: no git ${sub}.`;
     if (sub === 'reset' && args.includes('--hard')) {
@@ -224,13 +224,13 @@ function checkGit(who, argv, cwd) {
     return null;
   }
   if (changesState(sub, args) && inMainCheckout(dir)) return MAIN_CHECKOUT;
-  const rules = workerRules(dir);
+  const rules = builderRules(dir);
   if (rules === 'pr') return sub === 'push' ? checkPush(args, dir) : null;
-  if (sub === 'push') return 'A worker on a run branch never pushes. Return your result; the main chat publishes with fleet run pr.';
+  if (sub === 'push') return 'A builder on a run branch never pushes. Return your result; the main chat publishes with fleet run pr.';
   if (sub === 'commit') return 'Commit with fleet run commit <run> -m "<subject>" -- <files>, which runs the checks.';
-  if (sub === 'merge') return 'A worker on a run branch never merges.';
-  if (sub === 'tag' && createsTag(args)) return 'A worker never creates tags.';
-  if (sub === 'branch' && deletesBranch(args)) return 'A worker never deletes branches.';
+  if (sub === 'merge') return 'A builder on a run branch never merges.';
+  if (sub === 'tag' && createsTag(args)) return 'A builder never creates tags.';
+  if (sub === 'branch' && deletesBranch(args)) return 'A builder never deletes branches.';
   return null;
 }
 
@@ -334,9 +334,9 @@ const POST_ENDPOINTS = [
   /^repos\/[^/]+\/[^/]+\/pulls\/NUM\/requested_reviewers$/,
 ];
 const NUM = '(?:\\d+|\\{[a-z_]+\\}|\\$\\{?\\w+\\}?)';
-const workerEndpointOk = (ep) => POST_ENDPOINTS.some((re) => new RegExp(re.source.replaceAll('NUM', NUM)).test(ep));
+const builderEndpointOk = (ep) => POST_ENDPOINTS.some((re) => new RegExp(re.source.replaceAll('NUM', NUM)).test(ep));
 
-// `role` is 'readonly', 'pr' (a worker on a PR head branch) or 'run' (a worker on a run branch).
+// `role` is 'readonly', 'pr' (a builder on a PR head branch) or 'run' (a builder on a run branch).
 function checkApi(role, args, dir) {
   const a = parseApi(args, dir);
   const c = classifyApi(a);
@@ -354,13 +354,13 @@ function checkApi(role, args, dir) {
     return 'Only reads are allowed with gh api (GET). -X/--method other than GET, -f/-F/--input make it a write. Return findings to the main chat instead.';
   }
   if (role === 'pr') {
-    if (a.method && a.method !== 'POST') return 'A worker may only POST, to reply and to re-request review.';
-    if (a.headersOverride || !workerEndpointOk(c.endpoint)) {
-      return 'A worker may POST only to pulls/<n>/comments/<id>/replies, issues/<n>/comments and pulls/<n>/requested_reviewers.';
+    if (a.method && a.method !== 'POST') return 'A builder may only POST, to reply and to re-request review.';
+    if (a.headersOverride || !builderEndpointOk(c.endpoint)) {
+      return 'A builder may POST only to pulls/<n>/comments/<id>/replies, issues/<n>/comments and pulls/<n>/requested_reviewers.';
     }
     return null;
   }
-  return 'A worker on a run branch does not write to GitHub.';
+  return 'A builder on a run branch does not write to GitHub.';
 }
 
 function checkPr(role, args) {
@@ -370,19 +370,19 @@ function checkPr(role, args) {
   if (sub === undefined) return null;
   if (READ.includes(sub)) return null;
   if (role === 'readonly') return `Only gh pr view, diff, checks and list are allowed, not "${sub}".`;
-  if (role === 'run') return `A worker on a run branch never changes pull requests ("gh pr ${sub}").`;
+  if (role === 'run') return `A builder on a run branch never changes pull requests ("gh pr ${sub}").`;
   if (['comment', 'checkout'].includes(sub)) return null;
   if (sub === 'review') {
     return rest.some((t) => t === '--approve' || /^-[a-zA-Z]*a[a-zA-Z]*$/.test(t))
-      ? 'A worker never approves a pull request.'
+      ? 'A builder never approves a pull request.'
       : null;
   }
   if (sub === 'edit') {
     const flags = rest.filter((t) => t.startsWith('-')).map((t) => t.split('=')[0]);
     if (flags.length && flags.every((f) => f === '--add-reviewer')) return null;
-    return 'A worker may run gh pr edit only with --add-reviewer.';
+    return 'A builder may run gh pr edit only with --add-reviewer.';
   }
-  return `A worker never runs "gh pr ${sub}".`;
+  return `A builder never runs "gh pr ${sub}".`;
 }
 
 function checkGh(who, argv, cwd) {
@@ -397,7 +397,7 @@ function checkGh(who, argv, cwd) {
   if (who === 'main') {
     return group === 'pr' && verb === 'merge' && inFleetRun(cwd) ? 'The fleet never merges a pull request. The user does that.' : null;
   }
-  const role = who === 'worker' ? workerRules(cwd) : 'readonly';
+  const role = who === 'builder' ? builderRules(cwd) : 'readonly';
   if (group === 'pr') return checkPr(role, args);
   if (group === 'api') return checkApi(role, args, cwd);
   if (group === 'release') return ['list', 'view'].includes(verb) || verb === undefined ? null : 'gh release writes are not allowed.';
@@ -412,12 +412,12 @@ function checkGh(who, argv, cwd) {
   return null;
 }
 
-// Publishing belongs to the main chat; only a worker commits through the CLI.
+// Publishing belongs to the main chat; only a builder commits through the CLI.
 function checkFleet(who, args) {
   const [group, sub] = args.filter((t) => !t.startsWith('-'));
   if (who === 'main' || group !== 'run') return null;
   if (sub === 'pr' || sub === 'approve-push') return `Only the main chat runs fleet run ${sub}.`;
-  if (sub === 'commit' && who !== 'worker') return `The ${who} is read-only: no fleet run commit.`;
+  if (sub === 'commit' && who !== 'builder') return `The ${who} is read-only: no fleet run commit.`;
   return null;
 }
 
@@ -447,7 +447,7 @@ const UNREADABLE = 'Couldn\'t read this command; split it into simple commands.'
 function unreadable(who, text, cwd) {
   if (who === 'main') return MAIN_MENTIONS.test(text) && inFleetRun(cwd) ? UNREADABLE : null;
   if (MENTIONS.test(text)) return UNREADABLE;
-  return who === 'worker' && STATE_MENTIONS.test(text) && inMainCheckout(cwd) ? UNREADABLE : null;
+  return who === 'builder' && STATE_MENTIONS.test(text) && inMainCheckout(cwd) ? UNREADABLE : null;
 }
 
 function evaluateText(who, command, state, depth) {
@@ -467,7 +467,7 @@ export function evaluate(who, toolName, toolInput, cwd) {
     return typeof toolInput?.command === 'string' ? evaluateText(who, toolInput.command, state, 0) : null;
   }
   const file = toolInput?.file_path ?? toolInput?.notebook_path;
-  if (who !== 'worker' || !EDIT_TOOLS.has(toolName) || typeof file !== 'string' || !file) return null;
+  if (who !== 'builder' || !EDIT_TOOLS.has(toolName) || typeof file !== 'string' || !file) return null;
   const path = resolve(state.cwd, file);
   // The run folder is outside every checkout, even when the home folder is a repository.
   if (path.startsWith(resolve(fleetHome()) + sep)) return null;

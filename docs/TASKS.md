@@ -5,7 +5,7 @@ the task lists under **read**. Touch only the files under **files**. A task is d
 **acceptance** commands pass, `npm test` passes, its box is ticked, and its line is in
 `docs/BUILD-LOG.md` (PLAN §6).
 
-**by** says who does the task (PLAN D25): `worker` is a Sonnet builder at `medium` effort in a fresh
+**by** says who does the task (PLAN D25): `builder` is a Sonnet builder at `medium` effort in a fresh
 context; `main chat` is done directly, one task per chat. A task starts only when every task it
 depends on is done. M0–M4 were built with the old rules (waves, `high` effort); their tasks stay
 below as a record. **Next: M9.**
@@ -389,43 +389,43 @@ Decisions D24–D38. Do M9 in this order; the plugin works again after T93.
 
 ### [x] T90: `fleet run commit`, `pr` with its gate, and `list`
 - wave: 22
-- by: worker
+- by: builder
 - files: `lib/cli/run.mjs`, `lib/publish.mjs`, `test/publish.test.mjs`
 - depends-on: —
 - read: PLAN D8, D16, D28, D34, §4.3, §4.4 (`push-approved`, `checks.json`), §4.6; `agents/git-operator.md` (the trailers, PR body and reviewer rules to carry over)
-- build: the commands as in §4.6. `commit` runs every policy check and stops at the first failure with its last 40 lines; stages only the named files and refuses a file outside the worktree; checks `commit.subjectPattern`; adds the trailers; journals each check run and writes `checks.json`. `pr` runs the gate of D34 first (`files` comes from the worker's `delegation` event in the journal; without it, print the list of changed files instead), then refuses without `push-approved` in `ask` mode, on a branch other than `agent/run-<id>`, and on a protected branch; never forces; opens the PR or updates the open one; requests `reviewers`; journals the URL. `list` prints the runs without a `run_ended` event, newest first. Take `gh` from `FLEET_GH` when set, as `ci-wait` does.
+- build: the commands as in §4.6. `commit` runs every policy check and stops at the first failure with its last 40 lines; stages only the named files and refuses a file outside the worktree; checks `commit.subjectPattern`; adds the trailers; journals each check run and writes `checks.json`. `pr` runs the gate of D34 first (`files` comes from the builder's `delegation` event in the journal; without it, print the list of changed files instead), then refuses without `push-approved` in `ask` mode, on a branch other than `agent/run-<id>`, and on a protected branch; never forces; opens the PR or updates the open one; requests `reviewers`; journals the URL. `list` prints the runs without a `run_ended` event, newest first. Take `gh` from `FLEET_GH` when set, as `ci-wait` does.
 - acceptance: `node --test test/publish.test.mjs` with a local bare remote and a fake `gh`: a failing check blocks the commit; an unnamed changed file stays unstaged; `ask` without approval pushes nothing; with approval the branch reaches the remote; a rejected push reports the error and doesn't force. The gate: uncommitted changes, a conflict with the base, a failing check and a file outside `files` each block the PR; a test file that lost lines is flagged in the output and the PR body, one that only gained lines is not; no checks in the policy prints "no checks ran"; checks that passed on the same commit don't run twice.
 
 ### [x] T91: Guards for three helpers and the main chat
 - wave: 22
-- by: worker
+- by: builder
 - files: `hooks/scripts/guard-agents.mjs`, `hooks/hooks.json`, `test/guard-agents.test.mjs`; delete `hooks/scripts/guard-delegate.mjs`, `hooks/scripts/route.mjs`, `test/guard-delegate.test.mjs`
 - depends-on: —
 - read: PLAN D3, D13, D14, D28, D29, D33, D35, §4.8
-- build: the table in §4.8. `scout` and `reviewer` share the read-only rules. `worker` gets the pr-fixer rules on a PR head branch and the implementor rules on `agent/run-*`; when the branch can't be read, use the stricter set. The main-chat rules apply only inside a fleet run. The guard also matches Edit and Write, for a worker in the main checkout only (D35). Keep every existing deny case and move it to the new agent names; the tests for the removed delegate guard go with the guard.
-- acceptance: `node --test test/guard-agents.test.mjs`: every row of §4.8 has an allowed and a denied case; a main chat outside a fleet run is never denied, `git push` to `main` included. A worker is denied an Edit and a `git reset --hard` in the main checkout (also through `cd` and `git -C`), and allowed both in a linked worktree inside it.
+- build: the table in §4.8. `scout` and `reviewer` share the read-only rules. `builder` gets the pr-fixer rules on a PR head branch and the implementor rules on `agent/run-*`; when the branch can't be read, use the stricter set. The main-chat rules apply only inside a fleet run. The guard also matches Edit and Write, for a builder in the main checkout only (D35). Keep every existing deny case and move it to the new agent names; the tests for the removed delegate guard go with the guard.
+- acceptance: `node --test test/guard-agents.test.mjs`: every row of §4.8 has an allowed and a denied case; a main chat outside a fleet run is never denied, `git push` to `main` included. A builder is denied an Edit and a `git reset --hard` in the main checkout (also through `cd` and `git -C`), and allowed both in a linked worktree inside it.
 
 ### [ ] T92: The three helper files
 - wave: 23
-- by: main chat
-- files: `agents/scout.md`, `agents/worker.md`, `agents/reviewer.md`, `test/manifest.test.mjs`; delete the seven old agent files
+- by: builder
+- files: `agents/scout.md`, `agents/builder.md`, `agents/reviewer.md`, `test/manifest.test.mjs`; delete the seven old agent files
 - depends-on: T91
 - read: PLAN D24–D26, D33, D35, D37, §4.1, §4.2, §4.9; the old `implementor.md`, `pr-fixer.md` and `pr-reviewer.md`
-- build: frontmatter from §4.9. Each file at most 3 KB: what it returns, its limits, and when it stops. No fixed step lists for things the model does anyway. `scout` returns `file:line` and a short answer, never file dumps. `worker` covers a whole task, a single step and a PR fix in one file; it plans its own task, returns `plan-ready` when D27 needs approval, and commits with `fleet run commit`. `reviewer` returns findings with severity, file and line, and what it did not check.
+- build: frontmatter from §4.9. Each file at most 3 KB: what it returns, its limits, and when it stops. No fixed step lists for things the model does anyway. `scout` returns `file:line` and a short answer, never file dumps. `builder` covers a whole task, a single step and a PR fix in one file; it plans its own task, returns `plan-ready` when D27 needs approval, and commits with `fleet run commit`. `reviewer` returns findings with severity, file and line, and what it did not check.
 - acceptance: `npm test`; the manifest test checks the exact three names, a default `effort`, a `model`, a `maxTurns`, and the size limit.
 
 ### [ ] T93: The five skills and the orchestrator style
 - wave: 24
-- by: main chat
+- by: builder
 - files: `skills/**`, `board/public/deeplinks.js`, `test/feed.test.mjs`, `README.md`, `output-styles/orchestrator.md`; delete `skills/ship/references/tiers.md`
 - depends-on: T90, T92
 - read: PLAN D2, D10, D12, D25–D29, D31–D38, §4
-- build: `ship` as in D27 with a resume path (D32) and unattended mode (D31), at most 6 KB; the hard-signal list and the helper and effort table (§4.9) go in `skills/ship/references/helpers.md`. `ask`: read directly, `scout` for a wide search. `discuss`: the main chat lays out the options itself. `pr-review`: `reviewer`, same posting rules as now. `pr-fix`: one PR is fixed in the main chat, two or more get one `worker` each. The style is rewritten from D33, at most 3 KB: when to hand over, one worker per task, what it must not read, resuming a worker, and reporting to the user. `ship` works in both: directly, or with the task handed to a worker when the style is on. All of them: worker briefs without the main checkout's path (D35), at most two tries (D37), one helper at a time unless the user or the policy says otherwise (D38). The board's buttons use the new names, and "Review all" no longer asks for all reviewers in parallel.
+- build: `ship` as in D27 with a resume path (D32) and unattended mode (D31), at most 6 KB; the hard-signal list and the helper and effort table (§4.9) go in `skills/ship/references/helpers.md`. `ask`: read directly, `scout` for a wide search. `discuss`: the main chat lays out the options itself. `pr-review`: `reviewer`, same posting rules as now. `pr-fix`: one PR is fixed in the main chat, two or more get one `builder` each. The style is rewritten from D33, at most 3 KB: when to hand over, one builder per task, what it must not read, resuming a builder, and reporting to the user. `ship` works in both: directly, or with the task handed to a builder when the style is on. All of them: builder briefs without the main checkout's path (D35), at most two tries (D37), one helper at a time unless the user or the policy says otherwise (D38). The board's buttons use the new names, and "Review all" no longer asks for all reviewers in parallel.
 - acceptance: `npm test`; `grep -rnE "planner|task-splitter|implementor|git-operator|pr-fixer|pr-reviewer|visualizer" agents skills output-styles hooks board lib README.md` finds nothing.
 
 ### [ ] T94: Remove what nothing uses, and one helper at a time
 - wave: 25
-- by: worker
+- by: builder
 - files: `lib/policy.mjs`, `lib/cli/run.mjs`, `lib/cli/journal.mjs`, `board/state/index.mjs`, `board/public/app.js`, `board/public/style.css`, `docs/POLICY.md`, and the tests of those files
 - depends-on: T93
 - read: PLAN D27, D29, D30, D38, §4.3, §4.5, §4.6
@@ -434,12 +434,12 @@ Decisions D24–D38. Do M9 in this order; the plugin works again after T93.
 
 ### [ ] T95: The results log
 - wave: 25
-- by: worker
+- by: builder
 - files: `lib/results.mjs`, `lib/cli/results.mjs`, `hooks/scripts/results.mjs`, `hooks/hooks.json`, `test/results.test.mjs`
 - depends-on: T90, T91, T93
 - read: PLAN D14, D36, §4.5, §4.10; `lib/cost.mjs`; `hooks/scripts/journal.mjs`
 - build: a `SubagentStop` hook that appends the line of §4.10, and `fleet results` as in §4.6. Match the helper to its `delegation` event by agent id when the journal has it, otherwise by the run id in the brief and the agent's name. Write a field as null when it can't be found; never guess it.
-- acceptance: `node --test test/results.test.mjs` with fixture transcripts: a finished worker gives the right cost, turns and effort; a resumed one counts once in the summary; a helper without a run id writes nothing; a broken transcript exits 0 and writes nothing; no brief text ends up in the file.
+- acceptance: `node --test test/results.test.mjs` with fixture transcripts: a finished builder gives the right cost, turns and effort; a resumed one counts once in the summary; a helper without a run id writes nothing; a broken transcript exits 0 and writes nothing; no brief text ends up in the file.
 
 ### [ ] T9Z: Try it, then compare it with the old fleet
 - wave: 26

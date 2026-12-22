@@ -21,7 +21,7 @@ one person on a small Claude plan, so **cost comes first and code quality second
 - two ways to work: **direct** (a chat does one task itself and starts a helper only when that pays
   off, D25) and the **orchestrator chat** (one long-running chat that hands whole tasks to helpers,
   opt-in, D33);
-- three helpers: `scout` (find and read), `worker` (bulky, checkable work), `reviewer` (one
+- three helpers: `scout` (find and read), `builder` (bulky, checkable work), `reviewer` (one
   independent check at the end);
 - skills `ship`, `ask`, `discuss`, `pr-review`, `pr-fix`;
 - hard limits in code: guards, and `fleet` commands for commits, pushes and pull requests;
@@ -48,7 +48,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D9 | Worktrees go in `<repo>/.worktrees/<run-id>`. `fleet run new` adds `.worktrees/` to that repo's `.git/info/exclude`, so the user's global git config is never changed. The main checkout is never edited during a run. |
 | D10 | **Changed by D24:** the agent is `reviewer`. **The review flow follows the proven `review-prs` skill.** One fresh `pr-reviewer` per PR, in a detached worktree. The reviewer **only returns findings and posts nothing**. The main chat checks every finding against the code, sets severities, and posts one review. Severity markers 🔴 High · 🟠 Medium · 🟡 Low · 🔵 Nit. Verdict: nothing left → APPROVE "No issues found."; only 🟡/🔵 → APPROVE with a follow-up checklist; any 🔴/🟠 → COMMENT. Never REQUEST_CHANGES. COMMENT instead of APPROVE when CI is failing or pending, when the change couldn't be verified, or on your own PR. Replace your own earlier comments rather than adding new ones. Every finding is an inline comment. (Changes SPEC §2: there the reviewer posts its own review.) |
 | D11 | **Effort added by D26.** Reviewer model: `opus` when the PR is large (≳300 changed lines), adds a lot of new logic, or touches a hard-signal area (SPEC §3 list, plus the policy's `hardSignalPaths`). Otherwise `sonnet`. The orchestrator sets `model` on the Agent call. |
-| D12 | **Changed by D24, D25 and D38:** the agent is `worker`, one PR alone is fixed in the main chat, and several run one after another by default. **A new skill, `pr-fix`.** One `pr-fixer` per PR, all started in parallel. The fixer answers every review comment, pushes only to the PR's head branch, and re-requests the reviews it addressed (`POST …/requested_reviewers`). The review/fix loop stops after the limits in SPEC §3. |
+| D12 | **Changed by D24, D25 and D38:** the agent is `builder`, one PR alone is fixed in the main chat, and several run one after another by default. **A new skill, `pr-fix`.** One `pr-fixer` per PR, all started in parallel. The fixer answers every review comment, pushes only to the PR's head branch, and re-requests the reviews it addressed (`POST …/requested_reviewers`). The review/fix loop stops after the limits in SPEC §3. |
 | D13 | **Changed by D28 and D29:** no delegate guard; the main-chat guard acts only on fleet runs. **Quiet for anyone who doesn't opt in.** Telemetry hooks exit at once when `FLEET_URL` is unset. The delegate guard runs only when `FLEET_GUARD=on`. The agent guards act only on fleet agents. A teammate who installs the plugin and does nothing else gets the agents and skills, and their sessions behave as before. |
 | D14 | **Hooks fail open, except the parts of a guard that deny.** A hook that crashes, can't parse its input or can't find a file exits 0 with no output. A guard denies only when a rule clearly matches. |
 | D15 | The board binds `127.0.0.1` only. It only *reads* from GitHub (GraphQL queries). Its buttons open chats through deep links. The page posts nothing to GitHub. |
@@ -60,8 +60,8 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D21 | **No Needs you section** (SPEC §5.3), decided by the user on 2026-12-17. No questions store, no answer or decision hooks, no board cards: questions are answered in the chat, and decisions are recorded with `fleet journal decision`. M5 is skipped; the tasks are backlog item TB6. |
 | D22 | **No Opus review per milestone**, decided by the user on 2026-12-18, starting with M3. The coordinator checks each task by hand; one review of the whole plugin may run as the last step, after every milestone is built. M0–M2 were reviewed before this. |
 | D23 | **No cost watch or handover** (cost-watch and handover hooks, SPEC §6 `costWatch` gate and handover keys), decided by the user on 2026-12-18. No context warnings in the chat, no idle gate, no handover notes from `claude -p`, no `/api/sessions/:id/handover`. The board shows no context warnings either: the context badge and its bands are removed, and the `costWatch` config block is gone. The board's cost badge stays, and the drawer still shows the context size and per-turn cost as plain text. M7 is skipped; T70 is backlog item TB7. |
-| D24 | **Three helpers instead of seven specialists**, decided by the user on 2026-12-22. `planner`, `task-splitter`, `git-operator` and `visualizer` go: the main chat plans, and `fleet` commands commit and push. `implementor` and `pr-fixer` merge into `worker`. `pr-reviewer` becomes `reviewer`. `scout` is new. The split is by context, not by role: a helper owns a whole task, never one step of it. Why: in the session that built M0–M4 the coordinating chat was about 60% of the cost, each helper paid to load its context again, and the model that writes a plan should also carry it out. |
-| D25 | **In a direct chat, the main chat does the work unless a helper clearly pays off** (the orchestrator chat follows D33). `scout`: the answer needs a wide search or a lot of reading, and only the conclusion matters. `worker`: the brief is complete, **and** a command can check the result, **and** the work is bulky; or `pr-fix` has two or more PRs. `reviewer`: once, at the end, when D27 asks for it. How many run at once: D38. A few small edits never go to a helper. |
+| D24 | **Three helpers instead of seven specialists**, decided by the user on 2026-12-22. `planner`, `task-splitter`, `git-operator` and `visualizer` go: the main chat plans, and `fleet` commands commit and push. `implementor` and `pr-fixer` merge into `builder`. `pr-reviewer` becomes `reviewer`. (`builder` was called `worker` until T92; renamed by the user.) `scout` is new. The split is by context, not by role: a helper owns a whole task, never one step of it. Why: in the session that built M0–M4 the coordinating chat was about 60% of the cost, each helper paid to load its context again, and the model that writes a plan should also carry it out. |
+| D25 | **In a direct chat, the main chat does the work unless a helper clearly pays off** (the orchestrator chat follows D33). `scout`: the answer needs a wide search or a lot of reading, and only the conclusion matters. `builder`: the brief is complete, **and** a command can check the result, **and** the work is bulky; or `pr-fix` has two or more PRs. `reviewer`: once, at the end, when D27 asks for it. How many run at once: D38. A few small edits never go to a helper. |
 | D26 | **Effort is set per agent and picked per call**, decided by the user on 2026-12-22. Every agent file has a default `effort`; the skill passes `effort` on the Agent call when the task needs another level (§4.9). `xhigh` and `max` only when the user asks. A level the user names always wins. The skills never change the main chat's own effort: the user does that with `/effort` (suggested: `low` for small fixes, `medium` for normal work). Needs Claude Code 2.1.292 or newer for the per-call level; an older version uses the default. `CLAUDE_CODE_EFFORT_LEVEL`, when set, overrides all of it. |
 | D27 | **One `ship` flow, no tiers.** Two questions replace T0–T3. *Does it need a plan?* Yes when the approach is unclear, the work needs several commits, or it touches a hard signal: write `plan.md`, show it, and wait for the user's yes. *Does it need a review?* Yes for a hard signal, about 300 changed lines or more, or a lot of new logic: one fresh `reviewer`, fix what holds, one re-review only if a 🔴 or 🟠 was fixed, then stop. Otherwise whoever wrote the change reads its own diff once. Tests for the change run once after the last edit. |
 | D28 | **Commits and pushes go through `fleet` commands, and code enforces the limits.** `fleet run commit` runs the policy's checks, stages the named files and adds the trailers. `fleet run pr` checks the push mode and approval, pushes only `agent/run-*`, and opens the PR. A main-chat guard covers fleet runs only (cwd in `.worktrees/<run-id>`, or a branch `agent/run-*`): there it denies a raw `git push` and the other rules in §4.8. Outside a fleet run it does nothing, so a teammate's session is untouched. |
@@ -69,12 +69,12 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D30 | **M6 is skipped** (waves, recall, repo map), decided with D24. Parallel waves use up a small plan's limit faster, and recall and the repo map have no proven need. Backlog item TB8. |
 | D31 | **Unattended mode**, only when the user says to work unattended. It takes the cautious option, writes the question and the choice to `questions.md` in the run folder, and carries on. It never approves a push, and it stops at the plan when a hard signal is involved. |
 | D32 | **The state is in files, not in the chat.** `plan.md` and `log.md` in the run folder are enough for any chat to continue with `/agent-fleet:ship resume <run-id>`, and `fleet run list` shows the open runs. A direct chat does one task. The orchestrator chat can be compacted or replaced at any time without losing work. There are still no context warnings (D23). |
-| D33 | **One long-running orchestrator chat, opt-in**, decided by the user on 2026-12-22. It is the output style "Fleet orchestrator" (at most 3 KB; each person picks it, D2). It talks with the user, starts the fleet's helpers in the background, keeps track of the runs, and stays free for the next request. What keeps it cheap, since every turn resends the whole chat: (1) **One task, one `worker`**: the worker reads, plans, edits, tests and commits in its own context. (2) **The chat stays small**: it doesn't read source files, diffs or test output; a helper returns at most 20 lines, and the detail goes in the run folder. (3) **Approval without a second agent**: when D27 needs a plan, the worker writes `plan.md` and returns; after the user's yes the same worker is resumed, so its reading isn't paid for twice. Review findings go back to that worker too. (4) **Small things stay here**: a question it can already answer, or an edit of a few lines in a known file. (5) One worker at a time by default (D38), each in its own worktree. It alone opens PRs (`fleet run pr`) and asks the user. The style never sets a model or effort for the chat. |
-| D34 | **A script checks the work before every PR; a helper's word is not enough**, decided by the user on 2026-12-22 (D34–D38 all are). `fleet run pr` refuses when: the worktree has uncommitted changes, the branch has no commits or doesn't merge cleanly into the base, a policy check doesn't pass on the final commit, or a file outside the worker brief's `files` changed. It flags, in its output and in the PR body, every existing test file that was deleted or lost lines, and it says "no checks ran" when the policy lists none. Checks that already passed on that exact commit are not run again. A failure prints only the last 40 lines, because the model pays to read them. |
-| D35 | **A worker never touches the main checkout.** Its brief names only its worktree, not the main checkout or a path to the policy (the `fleet` commands find that). A helper starts in the session's folder, which is usually the main checkout, so the guard backs this up: it denies a worker's file edits and state-changing git commands there. Why: another fleet's worker went to the main checkout named in its brief and reset it, and unsaved work was lost. |
+| D33 | **One long-running orchestrator chat, opt-in**, decided by the user on 2026-12-22. It is the output style "Fleet orchestrator" (at most 3 KB; each person picks it, D2). It talks with the user, starts the fleet's helpers in the background, keeps track of the runs, and stays free for the next request. What keeps it cheap, since every turn resends the whole chat: (1) **One task, one `builder`**: the builder reads, plans, edits, tests and commits in its own context. (2) **The chat stays small**: it doesn't read source files, diffs or test output; a helper returns at most 20 lines, and the detail goes in the run folder. (3) **Approval without a second agent**: when D27 needs a plan, the builder writes `plan.md` and returns; after the user's yes the same builder is resumed, so its reading isn't paid for twice. Review findings go back to that builder too. (4) **Small things stay here**: a question it can already answer, or an edit of a few lines in a known file. (5) One builder at a time by default (D38), each in its own worktree. It alone opens PRs (`fleet run pr`) and asks the user. The style never sets a model or effort for the chat. |
+| D34 | **A script checks the work before every PR; a helper's word is not enough**, decided by the user on 2026-12-22 (D34–D38 all are). `fleet run pr` refuses when: the worktree has uncommitted changes, the branch has no commits or doesn't merge cleanly into the base, a policy check doesn't pass on the final commit, or a file outside the builder brief's `files` changed. It flags, in its output and in the PR body, every existing test file that was deleted or lost lines, and it says "no checks ran" when the policy lists none. Checks that already passed on that exact commit are not run again. A failure prints only the last 40 lines, because the model pays to read them. |
+| D35 | **A builder never touches the main checkout.** Its brief names only its worktree, not the main checkout or a path to the policy (the `fleet` commands find that). A helper starts in the session's folder, which is usually the main checkout, so the guard backs this up: it denies a builder's file edits and state-changing git commands there. Why: another fleet's builder went to the main checkout named in its brief and reset it, and unsaved work was lost. |
 | D36 | **A results log**, so model and effort choices follow evidence: one line per helper in `~/.agent-fleet/results.jsonl` (§4.10), written by a hook, with no model tokens. `fleet results` prints a summary when someone asks. The skills never read it by themselves. §4.9 changes only when the log gives a reason. |
-| D37 | **Helpers have a limit, and two failed tries come back to the user.** Each helper has a `maxTurns` (§4.9), set generously at first and tuned from the results log, because a helper cut off just before the end costs extra to resume. Claude Code has no time limit per helper, so turns are the limit. A try fails when the worker returns `failed`, reaches `maxTurns`, or its checks still fail. The second try must change something: a corrected brief, or one effort level up (never above `high` unasked). After the second failure, stop and tell the user what was tried. Resuming after `plan-ready` or review findings is not a new try. |
-| D38 | **One worker or reviewer at a time by default** (`parallel.maxAgents` is 1, was 3). The total cost is the same, but it is spread out, so a small plan reaches its 5-hour limit later. Several PRs still get one fresh helper each, one after another. The user can ask for parallel work, and a repo's policy can raise the number. A `scout` doesn't count. |
+| D37 | **Helpers have a limit, and two failed tries come back to the user.** Each helper has a `maxTurns` (§4.9), set generously at first and tuned from the results log, because a helper cut off just before the end costs extra to resume. Claude Code has no time limit per helper, so turns are the limit. A try fails when the builder returns `failed`, reaches `maxTurns`, or its checks still fail. The second try must change something: a corrected brief, or one effort level up (never above `high` unasked). After the second failure, stop and tell the user what was tried. Resuming after `plan-ready` or review findings is not a new try. |
+| D38 | **One builder or reviewer at a time by default** (`parallel.maxAgents` is 1, was 3). The total cost is the same, but it is spread out, so a small plan reaches its 5-hour limit later. Several PRs still get one fresh helper each, one after another. The user can ask for parallel work, and a repo's policy can raise the number. A `scout` doesn't count. |
 
 **Open, with a proposed default:**
 
@@ -92,7 +92,7 @@ agent-fleet/
   .claude-plugin/plugin.json       name, version, description, author, license, repository
   .claude-plugin/marketplace.json  {"name":"agent-fleet","owner":{…},"plugins":[{"name":"agent-fleet","source":"./"}]}
   output-styles/orchestrator.md
-  agents/      scout · worker · reviewer (.md)
+  agents/      scout · builder · reviewer (.md)
   skills/      ship · ask · discuss · pr-review · pr-fix (each <name>/SKILL.md, optional references/)
   hooks/hooks.json
   hooks/scripts/  guard-agents · journal · telemetry · entry (.mjs)
@@ -121,11 +121,11 @@ Plain text. The fields go first, one per line, then free text. Leave out a field
 run id: <run-id>                      (left out for an ad-hoc call with no run)
 run dir: ~/.agent-fleet/runs/<run-id>
 repo: <absolute path of the main checkout>   (scout only, D35)
-worktree: <absolute path>             (worker, reviewer; never the main checkout)
-branch: <branch>                      (worker)
-files: <path>, <path>                 (worker: the only files it may change; left out when it plans
+worktree: <absolute path>             (builder, reviewer; never the main checkout)
+branch: <branch>                      (builder)
+files: <path>, <path>                 (builder: the only files it may change; left out when it plans
                                        the task itself)
-acceptance: <command> ; <command>     (worker: these decide whether it is done)
+acceptance: <command> ; <command>     (builder: these decide whether it is done)
 decisions: D1 <text> | D2 <text> …    (only those that apply)
 policy: <path inside the worktree, or "defaults">   (reviewer only)
 
@@ -145,9 +145,9 @@ status: done | plan-ready | escalate | blocked | failed
 reason: <one line>                    (required unless status is done)
 ```
 
-- `escalate` (worker only): `reason: decision | hard-signal | scope`, plus the question or file that
+- `escalate` (builder only): `reason: decision | hard-signal | scope`, plus the question or file that
   triggered it. The main chat answers it, asks the user, or (direct chat) takes the work over.
-- `plan-ready` (worker only): `plan.md` is written and needs the user's yes. Resume the same worker
+- `plan-ready` (builder only): `plan.md` is written and needs the user's yes. Resume the same builder
   with the answer.
 - At most 20 lines. Anything longer goes in `log.md`, with its path in the result.
 - `blocked`: the agent needs something it can't get (access, a human answer).
@@ -261,9 +261,9 @@ The guard evaluates the **whole** command string, including every part of `&&`, 
 |---|---|
 | `agent-fleet:scout` | Every git and `gh` write: the reviewer's list below. It has no Edit or Write tool. |
 | `agent-fleet:reviewer` | Any `git push`, `git commit`, `git merge`, `git rebase`, `git reset --hard` outside its worktree; any `gh pr` subcommand except `view`, `diff`, `checks`, `list`; any `gh api` call with `-X`/`--method` other than GET, or with `-f`/`-F`/`--input` (those make it a POST), except `gh api graphql` with a query and no `mutation`; `gh release`, `gh workflow run`, `gh issue` writes. |
-| `agent-fleet:worker` on a PR head branch (`pr-fix`) | A push that is a force push (`-f`, `--force`, `--force-with-lease`, a `+` refspec), deletes (`--delete`, `:branch`), pushes tags, or targets anything other than the PR's head branch; `gh pr merge\|close\|ready\|edit` (except `--add-reviewer`), `gh pr review --approve`; GraphQL mutations; `gh release`, `gh workflow run`. Allows `gh api` POST to `…/pulls/<n>/comments/<id>/replies`, `…/issues/<n>/comments`, `…/pulls/<n>/requested_reviewers`. |
-| `agent-fleet:worker` on a run branch (`ship`) | `git push`, raw `git commit`, `gh pr` writes, `fleet run pr` and `fleet run approve-push`. It commits with `fleet run commit`, which runs the checks. |
-| `agent-fleet:worker` in the main checkout (the nearest `.git` is a folder, not a file; D35) | Edit and Write, and every git command that changes state (`reset`, `checkout`, `switch`, `restore`, `clean`, `stash`, `commit`, `merge`, `rebase`, `pull`). Reading is allowed. The hook also matches Edit and Write for this row. |
+| `agent-fleet:builder` on a PR head branch (`pr-fix`) | A push that is a force push (`-f`, `--force`, `--force-with-lease`, a `+` refspec), deletes (`--delete`, `:branch`), pushes tags, or targets anything other than the PR's head branch; `gh pr merge\|close\|ready\|edit` (except `--add-reviewer`), `gh pr review --approve`; GraphQL mutations; `gh release`, `gh workflow run`. Allows `gh api` POST to `…/pulls/<n>/comments/<id>/replies`, `…/issues/<n>/comments`, `…/pulls/<n>/requested_reviewers`. |
+| `agent-fleet:builder` on a run branch (`ship`) | `git push`, raw `git commit`, `gh pr` writes, `fleet run pr` and `fleet run approve-push`. It commits with `fleet run commit`, which runs the checks. |
+| `agent-fleet:builder` in the main checkout (the nearest `.git` is a folder, not a file; D35) | Edit and Write, and every git command that changes state (`reset`, `checkout`, `switch`, `restore`, `clean`, `stash`, `commit`, `merge`, `rebase`, `pull`). Reading is allowed. The hook also matches Edit and Write for this row. |
 | The main chat, inside a fleet run only (D28) | A raw `git push` (use `fleet run pr`); force push, delete, tags, a push to a protected branch; `gh pr merge`. |
 | anyone else | nothing (exit 0, no output) |
 
@@ -275,7 +275,7 @@ To deny, the guard prints the `hookSpecificOutput` JSON with `permissionDecision
 | Helper | Model | Default effort | `low` when | `high` when | Tools |
 |---|---|---|---|---|---|
 | `scout` | `haiku` | `low` | Always | Never; use `medium` when it must explain how code works | Read, Grep, Glob, Bash. `omitClaudeMd: true`, `maxTurns: 25` |
-| `worker` | `sonnet` | `medium` | The edit is mechanical and its acceptance commands settle it | Tricky logic (concurrency, migrations), a hard signal, or a `medium` try failed | Read, Edit, Write, Grep, Glob, Bash. `maxTurns: 80` |
+| `builder` | `sonnet` | `medium` | The edit is mechanical and its acceptance commands settle it | Tricky logic (concurrency, migrations), a hard signal, or a `medium` try failed | Read, Edit, Write, Grep, Glob, Bash. `maxTurns: 80` |
 | `reviewer` | `sonnet`; `opus` by D11 | `medium` | Docs only, or a small mechanical change | The PR touches a hard signal | Read, Grep, Glob, Bash. `maxTurns: 50` |
 
 A hard signal is one of the areas in the `ship` skill's references (money, auth, permissions,
@@ -288,7 +288,7 @@ are first guesses (D37).
 One line each time a fleet helper with a run id stops. A resumed helper writes a new line with its
 totals so far, so readers keep the last line per `agentId`:
 
-`{"v":1,"ts":"<ISO>","runId":"…","agentId":"…","agent":"worker","model":"…","effort":"medium","minutes":12.4,"turns":31,"costUsd":0.31,"status":"done","checkRuns":1,"passedFirstTime":true}`
+`{"v":1,"ts":"<ISO>","runId":"…","agentId":"…","agent":"builder","model":"…","effort":"medium","minutes":12.4,"turns":31,"costUsd":0.31,"status":"done","checkRuns":1,"passedFirstTime":true}`
 
 - Cost, turns and model come from the helper's transcript (`lib/cost.mjs`); `effort` from the
   journal's `delegation` event; `checkRuns` and `passedFirstTime` from the check results that
@@ -318,7 +318,8 @@ M9 comes next. M8 waits for it, so teammates never set up the old agents.
 
 ## 6. How the build runs
 
-- D25 applies to building the fleet too. A task marked `by: worker` goes to a Sonnet builder in a
+- Helpers build the T tasks, one at a time in their own worktree, the way the fleet itself works
+  (user, 2026-12-22); the main chat briefs them and checks the result. A task marked `by: builder` goes to a Sonnet builder in a
   fresh context (`medium` effort) that reads only what the task names. A task marked `by: main chat`
   is done directly, one task per chat.
 - A task is done when its acceptance commands pass and `npm test` passes. Then its checkbox in
