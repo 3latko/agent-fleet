@@ -86,3 +86,24 @@ test('the agents are the three helpers of PLAN §4.9, each at most 3 KB', () => 
     assert.ok(statSync(path).size <= 3072, `${path}: over 3 KB`);
   }
 });
+
+test('the ship skill and the orchestrator style stay small', () => {
+  for (const [path, max] of [['skills/ship/SKILL.md', 6144], ['output-styles/orchestrator.md', 3072]]) {
+    assert.ok(statSync(join(ROOT, path)).size <= max, `${path}: over ${max} bytes`);
+  }
+});
+
+test('every agent-fleet:<name> in the skills and styles is an agent or a skill', () => {
+  const known = new Set([
+    ...readdirSync(join(ROOT, 'agents')).map((f) => f.replace(/\.md$/, '')),
+    ...readdirSync(join(ROOT, 'skills')),
+  ]);
+  const files = ['skills', 'output-styles'].flatMap((dir) =>
+    readdirSync(join(ROOT, dir), { recursive: true }).filter((f) => f.endsWith('.md')).map((f) => join(ROOT, dir, f)),
+  );
+  for (const path of files) {
+    for (const [, name] of readFileSync(path, 'utf8').matchAll(/agent-fleet:([a-z][a-z-]*)/g)) {
+      assert.ok(known.has(name), `${path}: unknown agent-fleet:${name}`);
+    }
+  }
+});

@@ -207,19 +207,19 @@ test('recentFleetSession: live vs too old vs wrong type', () => {
   const agent = (type, o = {}) => ({ id: 'a', type, lastTs: NOW, ...o });
   const links = [{ sessionId: SID }, { sessionId: SID2 }, { sessionId: null, runId: RUN }, { sessionId: 'missing' }];
   const min = 60000;
-  const fresh = session({ id: SID, lastTs: NOW - 14 * min, agents: [agent('agent-fleet:pr-reviewer')] });
+  const fresh = session({ id: SID, lastTs: NOW - 14 * min, agents: [agent('agent-fleet:reviewer')] });
   const get = (...ss) => recentFleetSession(links, workOf(...ss), { now: NOW });
 
-  assert.deepEqual(get(fresh), { sessionId: SID, hostSessionId: 'host-1', agentType: 'agent-fleet:pr-reviewer', lastTs: NOW - 14 * min });
-  assert.equal(get(session({ id: SID, lastTs: NOW - 15 * min, agents: [agent('pr-fixer')] })).agentType, 'pr-fixer'); // edge in
-  assert.equal(get(session({ id: SID, lastTs: NOW - 15 * min - 1, agents: [agent('pr-fixer')] })), null);
-  assert.equal(get(session({ id: SID, lastTs: NOW - 99 * min, live: true, agents: [agent('pr-fixer')] })).sessionId, SID);
+  assert.deepEqual(get(fresh), { sessionId: SID, hostSessionId: 'host-1', agentType: 'agent-fleet:reviewer', lastTs: NOW - 14 * min });
+  assert.equal(get(session({ id: SID, lastTs: NOW - 15 * min, agents: [agent('agent-fleet:builder')] })).agentType, 'agent-fleet:builder'); // edge in
+  assert.equal(get(session({ id: SID, lastTs: NOW - 15 * min - 1, agents: [agent('agent-fleet:builder')] })), null);
+  assert.equal(get(session({ id: SID, lastTs: NOW - 99 * min, live: true, agents: [agent('agent-fleet:builder')] })).sessionId, SID);
   assert.equal(get(session({ id: SID, agents: [agent('agent-fleet:general')] })), null);
-  assert.equal(get(session({ id: SID, agents: [agent('xpr-fixer')] })), null);
+  assert.equal(get(session({ id: SID, agents: [agent('other-plugin:builder')] })), null);
   assert.equal(get(session({ id: SID, agents: [] })), null);
-  assert.equal(get(session({ id: 'unlinked', agents: [agent('pr-fixer')] })), null);
-  const newer = session({ id: SID2, lastTs: NOW - 1 * min, hostSessionId: null, agents: [agent('agent-fleet:pr-fixer')] });
+  assert.equal(get(session({ id: 'unlinked', agents: [agent('agent-fleet:builder')] })), null);
+  const newer = session({ id: SID2, lastTs: NOW - 1 * min, hostSessionId: null, agents: [agent('agent-fleet:builder')] });
   assert.equal(get(fresh, newer).sessionId, SID2);
-  assert.equal(recentFleetSession(links, workOf(fresh), { now: NOW, types: ['pr-fixer'] }), null);
+  assert.equal(recentFleetSession(links, workOf(fresh), { now: NOW, types: ['agent-fleet:builder'] }), null);
   assert.equal(recentFleetSession([], workOf(fresh), { now: NOW }), null);
 });

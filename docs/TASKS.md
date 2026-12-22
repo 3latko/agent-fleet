@@ -414,7 +414,7 @@ Decisions D24–D39. Do M9 in this order; the plugin works again after T93.
 - build: frontmatter from §4.9. Each file at most 3 KB: what it returns, its limits, and when it stops. No fixed step lists for things the model does anyway. `scout` returns `file:line` and a short answer, never file dumps. `builder` covers a whole task, a single step and a PR fix in one file; it plans its own task, returns `plan-ready` when D27 needs approval, and commits with `fleet run commit`. `reviewer` returns findings with severity, file and line, and what it did not check.
 - acceptance: `npm test`; the manifest test checks the exact three names, a default `effort`, a `model`, a `maxTurns`, and the size limit.
 
-### [ ] T93: The five skills and the orchestrator style
+### [x] T93: The five skills and the orchestrator style
 - wave: 24
 - by: builder
 - files: `skills/**`, `board/public/deeplinks.js`, `board/state/links.mjs`, `test/feed.test.mjs`, `test/links.test.mjs`, `README.md`, `output-styles/orchestrator.md`; delete `skills/ship/references/tiers.md`
@@ -426,19 +426,19 @@ Decisions D24–D39. Do M9 in this order; the plugin works again after T93.
 ### [ ] T94: Remove what nothing uses, and one helper at a time
 - wave: 25
 - by: builder
-- files: `lib/policy.mjs`, `lib/cli/run.mjs`, `lib/cli/journal.mjs`, `board/state/index.mjs`, `board/public/app.js`, `board/public/style.css`, `docs/POLICY.md`, and the tests of those files
+- files: `lib/policy.mjs`, `lib/cli/run.mjs`, `lib/cli/journal.mjs`, `lib/publish.mjs`, `lib/shell-normalize.mjs` (a comment), `skills/ship/**`, `README.md`, `board/state/index.mjs`, `board/public/app.js`, `board/public/style.css`, `docs/POLICY.md`, and the tests of those files
 - depends-on: T93
-- read: PLAN D27, D29, D30, D38, §4.3, §4.5, §4.6
-- build: drop `--tier`, `journal tier`, the tier badge, the memory-card hook in `journal end`, and `FLEET_GUARD`. The default of `parallel.maxAgents` becomes 1. `POLICY.md`: no tiers, no waves, `hotFiles` marked as unused but still accepted, the new names.
-- acceptance: `npm test`; `grep -rnwi "tier" lib board hooks skills` finds nothing.
+- read: PLAN D27, D29, D30, D34, D38, §4.3, §4.5, §4.6
+- build: drop `--tier`, `journal tier`, the tier badge, the memory-card hook in `journal end`, and `FLEET_GUARD`. The default of `parallel.maxAgents` becomes 1. `POLICY.md`: no tiers, no waves, `hotFiles` marked as unused but still accepted, the new names. The file gate of `fleet run pr` follows D34 as changed on 2026-12-22: the first builder brief decides whether there is a file list, and `--allow-file <path>` lets one more file through.
+- acceptance: `npm test`; tests for both gate changes; `grep -rnwi "tier" lib board hooks skills` finds nothing.
 
 ### [ ] T95: The results log
 - wave: 25
 - by: builder
-- files: `lib/results.mjs`, `lib/cli/results.mjs`, `hooks/scripts/results.mjs`, `hooks/hooks.json`, `test/results.test.mjs`
+- files: `lib/results.mjs`, `lib/cli/results.mjs`, `hooks/scripts/results.mjs`, `hooks/scripts/journal.mjs`, `hooks/hooks.json`, `bin/fleet` if it lists subcommands, `README.md`, `test/results.test.mjs`, `test/hook-journal.test.mjs`
 - depends-on: T90, T91, T93
 - read: PLAN D14, D36, §4.5, §4.10; `lib/cost.mjs`; `hooks/scripts/journal.mjs`
-- build: a `SubagentStop` hook that appends the line of §4.10, and `fleet results` as in §4.6. Match the helper to its `delegation` event by agent id when the journal has it, otherwise by the run id in the brief and the agent's name. Write a field as null when it can't be found; never guess it.
+- build: a `SubagentStop` hook that appends the line of §4.10, and `fleet results` as in §4.6. Match the helper to its `delegation` event by agent id when the journal has it, otherwise by the run id in the brief and the agent's name. Write a field as null when it can't be found; never guess it. Also fix the journal hook for background helpers: a call can start in the background without `run_in_background` in its input, so recognize the launch response, write no `delegation_done` for it, and keep its agent id; the `SubagentStop` hook writes the `delegation_done` when the helper stops.
 - acceptance: `node --test test/results.test.mjs` with fixture transcripts: a finished builder gives the right cost, turns and effort; a resumed one counts once in the summary; a helper without a run id writes nothing; a broken transcript exits 0 and writes nothing; no brief text ends up in the file.
 
 ### [ ] T9Z: Try it, then compare it with the old fleet

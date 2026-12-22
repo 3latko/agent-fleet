@@ -22,15 +22,15 @@ export function openChatUrl(app, { hostSessionId, sessionId } = {}) {
   return typeof hostSessionId === 'string' && HOST_SESSION.test(hostSessionId) ? `claude://claude.ai/epitaxy/${enc(hostSessionId)}` : null;
 }
 
-export const reviewPrompt = (url) => (isPrUrl(url) ? `Review ${url} with the agent-fleet:pr-reviewer agent.` : null);
+export const reviewPrompt = (url) => (isPrUrl(url) ? `Review ${url} with the agent-fleet:pr-review skill.` : null);
 
 export function reviewAllPrompt(urls) {
   const list = (Array.isArray(urls) ? urls : []).filter(isPrUrl);
   if (!list.length) return null;
-  return `Review these ${list.length} PRs with the agent-fleet:pr-reviewer agent, one pr-reviewer per PR, all started in parallel in one message. Pick each PR's reviewer model (opus if complicated, else sonnet) and effort (low if trivial, high if risky, else medium) on that PR alone. PRs:\n${list.join('\n')}`;
+  return `Review these ${list.length} PRs with the agent-fleet:pr-review skill, one fresh agent-fleet:reviewer per PR, one after another. Pick each PR's reviewer model (opus if complicated, else sonnet) and effort (low if trivial, high if risky, else medium) on that PR alone. PRs:\n${list.join('\n')}`;
 }
 
-export const fixPrompt = (url) => (isPrUrl(url) ? `Address the review findings and answer every comment on ${url} with the agent-fleet:pr-fixer agent.` : null);
+export const fixPrompt = (url) => (isPrUrl(url) ? `Address the review findings and answer every comment on ${url} with the agent-fleet:pr-fix skill.` : null);
 
 const KEY = 'fleet.chatApp';
 

@@ -307,10 +307,10 @@ export function linkedPrUrls(opts) {
   return [...seen.values()].sort((a, b) => b.ts - a.ts).map((x) => x.url);
 }
 
-// Newest linked session that is live or recent and runs a reviewer/fixer agent, else null.
+// Newest linked session that is live or recent and runs a fleet reviewer or builder, else null.
 export function recentFleetSession(links, work, opts) {
   try {
-    const { now, minutes = 15, types = ['pr-reviewer', 'pr-fixer'] } = obj(opts);
+    const { now, minutes = 15, types = ['agent-fleet:reviewer', 'agent-fleet:builder'] } = obj(opts);
     const t = ms(now, Date.now());
     const window = minutes * 60000;
     const sessions = new Map();

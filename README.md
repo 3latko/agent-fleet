@@ -1,8 +1,11 @@
 # agent-fleet
 
-A Claude Code plugin. The main chat can act as an orchestrator that hands work to specialist
-agents on cheaper models. It adds skills, guards that keep each agent inside its job, a `fleet`
-CLI, and a local board.
+A Claude Code plugin with three helpers, five skills, guards that keep each helper inside its job,
+a `fleet` CLI, and a local board. An optional output style makes the main chat hand whole tasks to
+helpers.
+
+**Status:** early. The code is covered by automated tests, but this version hasn't been used on real
+work yet.
 
 ## Install
 
@@ -19,63 +22,68 @@ claude --plugin-dir ~/Workspace/agent-fleet
 
 Run the tests with `npm test` (Node 20 or newer, no dependencies).
 
-## Opt in
+## Two ways to work
 
-Choose the **Fleet orchestrator** output style to opt in. The plugin never sets it for you.
+By default the main chat does the work itself and starts a helper only when that pays off.
 
-## Agents
+Choose the **Fleet orchestrator** output style to opt in to the other way: one long-running chat
+that hands each whole task to one builder, keeps track of the runs, and stays free for your next
+request. It doesn't read source files, diffs or test output, apart from the lines behind a PR
+finding it is about to post. The plugin never sets the style for you.
+
+## Helpers
 
 Names are plugin-scoped: `agent-fleet:<name>`. Effort is the default; the skills pick `low`,
 `medium` or `high` for each call, and a level you name always wins (Claude Code 2.1.292 or newer).
-These seven are about to become three helpers (milestone M9 in `docs/TASKS.md`).
+One builder or reviewer runs at a time unless you or the repo's policy says otherwise.
 
-| Agent | Model | Effort | What it does |
+| Helper | Model | Effort | What it does |
 |---|---|---|---|
-| `agent-fleet:planner` | opus (sonnet at T1) | medium | Writes `plan.md`, or lays out options for a decision. Never edits code. |
-| `agent-fleet:task-splitter` | opus | medium | Splits an approved plan into tasks and waves (`tasks.md`). |
-| `agent-fleet:implementor` | sonnet | medium | Writes the code and tests for one task, in one worktree, on its own files only. |
-| `agent-fleet:git-operator` | haiku | low | Commits with trailers, then pushes the run branch and opens the PR when allowed. |
-| `agent-fleet:pr-reviewer` | sonnet or opus | medium | Reviews one PR in a fresh context and returns findings. Posts nothing. |
-| `agent-fleet:pr-fixer` | sonnet | medium | Fixes the review comments on one PR, replies, pushes to its head branch, re-requests review. |
-| `agent-fleet:visualizer` | sonnet | low | Draws a diagram or one-page visual into `~/fleet-visuals/`. |
+| `agent-fleet:scout` | haiku | low | Finds and reads code, read-only, and returns `file:line` with a short answer. |
+| `agent-fleet:builder` | sonnet | medium | Writes and tests code in a worktree: a whole task, one plan step, or a PR's review comments. |
+| `agent-fleet:reviewer` | sonnet or opus | medium | Reviews one change in a fresh context, read-only, and returns findings. Posts nothing. |
 
 ## Skills
 
 | Skill | When to use it | What it does |
 |---|---|---|
-| `/agent-fleet:ship` | Build, implement or fix something from a goal or an issue. | Picks a tier, plans, waits for your approval, runs implementors in worktrees, commits, and opens a PR when the push mode allows. |
+| `/agent-fleet:ship` | Build, implement or fix something from a goal or an issue. | Makes a run and a worktree, asks for your approval when a plan is needed, commits, reviews large or risky changes, and opens a PR when the push mode allows. `resume <run-id>` continues a run. |
 | `/agent-fleet:ask` | "Why", "where", "how does X work" questions. | Answers in chat with `file:line` references. Changes nothing. |
 | `/agent-fleet:discuss` | "Should we", trade-offs, "which approach". | Shows 2 to 4 options and a recommendation, and records your pick. |
-| `/agent-fleet:pr-review` | Review a PR or the open PRs. | One fresh reviewer per PR; you check the findings and post one review with inline comments. |
-| `/agent-fleet:pr-fix` | Fix the review comments on your PRs. | One fixer per PR, in parallel; replies to every comment and re-requests review. |
+| `/agent-fleet:pr-review` | Review a PR or the open PRs. | One fresh reviewer per PR; the main chat checks the findings and posts one review with inline comments. |
+| `/agent-fleet:pr-fix` | Fix the review comments on your PRs. | One PR is fixed in the main chat, several get one builder each. Answers every comment and re-requests review. |
 
 ## Guards
 
-A `PreToolUse` hook on Bash (`hooks/scripts/guard-agents.mjs`) checks the whole command, including
-every part of `&&`, `;`, `|` and `$( )`. It acts only on the agents below and ignores everyone else.
+A `PreToolUse` hook (`hooks/scripts/guard-agents.mjs`) checks the whole of a Bash command,
+including every part of `&&`, `;`, `|` and `$( )`, and a builder's file edits.
 
-- `pr-reviewer`: read-only. No push, commit, merge or rebase; only `gh pr view|diff|checks|list`; `gh api` reads only.
-- `pr-fixer`: pushes only to the PR head branch. No force push, delete, tags or merge. Replies and re-requests review only.
-- `git-operator`: pushes only `agent/run-*`. No protected branch, force push, delete or tags. No merge, review or comment. In `ask` mode it needs the `push-approved` record.
-- `implementor`: no `git push`, no `git commit`, no `gh pr` writes.
+- `scout` and `reviewer`: read-only. No push, commit, merge or rebase; only `gh pr view|diff|checks|list`; `gh api` reads only.
+- `builder` on a PR's head branch: pushes only that branch. No force push, delete, tags or merge. It may reply and re-request review.
+- `builder` on a run branch: no `git push`, no raw `git commit`, no `gh pr` writes, no `fleet run pr` or `approve-push`. It commits with `fleet run commit`.
+- `builder` in the main checkout: no file edits and no git commands that change state.
+- The main chat, inside a fleet run only: no raw `git push`, no force push, delete, tags or push to a protected branch, no `gh pr merge`.
+- Anyone else: nothing.
 
-The main-chat guard (`hooks/scripts/guard-delegate.mjs`) is off unless `FLEET_GUARD=on`. With it on, the main
-chat can't edit code inside a git repo or run `git commit`/`git push`; delegate to an agent instead. Start a prompt
-with `# direct` (on its first non-empty line) to allow it for that turn. Agents are never blocked by it.
+`fleet run pr` also checks the work before it pushes: no uncommitted changes, a clean merge into
+the base, the policy's checks pass, no file outside the builder brief's list, and the approval in
+`ask` mode.
 
 ## CLI
 
 `bin/fleet <subcommand>`; `node bin/fleet <subcommand> --help` prints the usage.
 
-- `fleet run new "<goal>" [--repo <path>] [--tier 0-3] [--issue <ref>] [--workflow ship|discuss]`: make a run, its worktree and its branch.
+- `fleet run new "<goal>" [--repo <path>] [--issue <ref>] [--workflow ship|discuss]`: make a run, its worktree and its branch.
+- `fleet run list`: the runs that haven't ended.
+- `fleet run commit <run> -m "<subject>" [--body-file <f>] -- <file>...`: run the checks and commit the named files.
+- `fleet run pr <run> --title "<t>" --body-file <f> [--check]`: check the work, push the run branch and open or update the PR.
 - `fleet run approve-push <run>`: record that the user approved the push (`ask` mode).
-- `fleet run status <run>`: state, tier, PR, push approval and the last steps.
+- `fleet run status <run>`: state, PR, push approval and the last steps.
 - `fleet run cleanup <run> [--keep-branch]`: remove the run's worktrees; keep a pushed or unmerged branch.
-- `fleet journal start <run> --workflow <w> [--tier n] [--issue ref]`: open a run's journal.
+- `fleet journal start <run> --workflow <w> [--issue ref]`: open a run's journal.
 - `fleet journal step <run> <step> running|done|failed|waiting [--note t]`: record a step.
 - `fleet journal needs-input <run> "<question>" [--agent a]`: record a question for the user.
 - `fleet journal decision <run> D<n> "<text>"`: record a decision.
-- `fleet journal tier <run> <n> [--note t]`: raise the tier (refuses a tier at or below the current one).
 - `fleet journal end <run> --outcome "<line>" [--pr url]`: close the run.
 - `fleet ci-wait <pr> [--repo o/r] [--run id] [--max-minutes 9] [--fail-fast]`: wait for CI. Exit 0 pass, 1 fail, 2 pending at the maximum, 3 error.
 - `fleet doctor`: check Node, config, `gh`, policy and the board.
@@ -89,11 +97,10 @@ with `# direct` (on its first non-empty line) to allow it for that turn. Agents 
 |---|---|
 | `FLEET_HOME` | Data directory. Default `~/.agent-fleet`. |
 | `FLEET_URL` | Board URL. Without it the hooks stay quiet. |
-| `FLEET_GUARD` | `on` turns on the main-chat delegate guard. Put `# direct` in a prompt to lift it for that turn. |
 | `FLEET_GITHUB` | `off` stops the board polling GitHub (`npm test` sets it). |
 | `FLEET_LIVE` | `off` skips the board's `claude agents --json` overlay (tests set it). |
 | `FLEET_CHILD` | `1` silences the telemetry hook, for child `claude -p` processes you start yourself. |
-| `FLEET_GH` | Test override: the `gh` binary that `fleet ci-wait` runs. |
+| `FLEET_GH` | Test override: the `gh` binary that `fleet` runs. |
 | `FLEET_WAIT_SEC` | Test override: a multiplier for the `fleet ci-wait` waits (`0` skips them). |
 
 ## Policy
