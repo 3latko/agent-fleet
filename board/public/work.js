@@ -213,6 +213,6 @@ export function renderAgents(box, agents) {
   }
   const head = add(el('div', 'a-row w-head'), el('div', null, 'Agent'), el('div', null, 'Model'), el('div', null, 'Effort'), el('div', null, 'What it is for'));
   const rows = agents.map((a) =>
-    add(el('div', 'a-row'), el('div', 'a-name', a.name), el('div', 'a-model', a.model ?? 'same as chat'), add(el('div'), el('span', 'badge effort', a.effort ?? 'same as chat')), el('div', 'a-for', a.description)));
+    add(el('div', 'a-row'), el('div', 'a-name', a.name), add(el('div', 'a-model', a.model ?? 'same as chat'), a.modelNote && el('div', 'a-note', a.modelNote)), add(el('div'), el('span', 'badge effort', a.effort ?? 'same as chat')), el('div', 'a-for', a.description)));
   box.replaceChildren(head, ...rows);
 }

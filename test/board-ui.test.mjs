@@ -110,6 +110,7 @@ test('GET /api/agents lists every agent file with model, effort and purpose', as
     assert.deepEqual(agents.map((a) => [a.name, a.model, a.effort]), [
       ['builder', 'sonnet', 'medium'], ['reviewer', 'sonnet', 'medium'], ['scout', 'haiku', 'low'],
     ]);
+    assert.deepEqual(agents.map((a) => a.modelNote), [null, 'opus for large or risky changes', null]);
     for (const a of agents) assert.ok(a.description.length > 20, a.name);
   });
   assert.deepEqual(listAgents(join(ROOT, 'no-such-folder')), []);
