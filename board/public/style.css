@@ -169,13 +169,14 @@ ul.tree .kind { font-family: var(--mono); }
 .pr-section-head { padding: 4px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); cursor: default; }
 summary.pr-section-head { cursor: pointer; }
 .pr-section.dim .pr-row { opacity: .65; }
-.pr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 5px 10px; border-top: 1px solid var(--line); }
-.pr-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+/* the labels move to a second line when the title would get too little room */
+.pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 10px; border-top: 1px solid var(--line); }
+.pr-main { flex: 1 1 520px; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .pr-ref { color: var(--muted); font-size: 12px; white-space: nowrap; text-decoration: none; }
 .pr-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--fg); text-decoration: none; }
 .pr-title:hover, .pr-ref:hover { text-decoration: underline; }
 .pr-author { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.pr-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pr-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .pr-chip { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; white-space: nowrap; color: var(--muted); }
 .pr-chip.ci-failing, .pr-chip.merge-conflicts, .pr-chip.merge-changes_requested, .pr-chip.rv-changes_requested, .pr-chip.st-error, .pr-chip.st-logged_out, .pr-chip.st-no_gh { color: var(--failed); border-color: var(--failed); }
 .pr-chip.ci-pending, .pr-chip.merge-pending, .pr-chip.mark, .pr-chip.st-rate_limited, .pr-chip.st-offline { color: var(--waiting); border-color: var(--waiting); }
@@ -189,6 +190,6 @@ summary.pr-section-head { cursor: pointer; }
 .pr-feed-list li.unread { font-weight: 600; border-left: 3px solid var(--accent); }
 .pr-feed-list a { color: var(--accent); }
 @media (max-width: 599px) {
-  .pr-row { grid-template-columns: 1fr; }
-  .pr-meta { justify-content: flex-start; }
+  .pr-main { flex-basis: 100%; flex-wrap: wrap; gap: 0 8px; }
+  .pr-title { flex-basis: 100%; white-space: normal; order: 1; }
 }
