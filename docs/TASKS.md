@@ -387,7 +387,7 @@ decision records. The details live in a local, untracked note (`docs/local/`), n
 
 Decisions D24–D38. Do M9 in this order; the plugin works again after T93.
 
-### [ ] T90: `fleet run commit`, `pr` with its gate, and `list`
+### [x] T90: `fleet run commit`, `pr` with its gate, and `list`
 - wave: 22
 - by: worker
 - files: `lib/cli/run.mjs`, `lib/publish.mjs`, `test/publish.test.mjs`
