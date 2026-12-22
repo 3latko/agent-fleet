@@ -1,13 +1,14 @@
 # agent-fleet: tasks
 
-Each task is for one builder (Sonnet, high effort) in a fresh context. Before you start, read
-`docs/PLAN.md` §2 and §4 (decisions and contracts). Then read the files the task lists under
-**Read**. Touch only the files under **Files**. A task is done when its **Acceptance** commands
-pass, `npm test` passes, its box is ticked, and its line is in `docs/BUILD-LOG.md` (PLAN §6).
+Before you start a task, read `docs/PLAN.md` §2 and §4 (decisions and contracts), then the files
+the task lists under **read**. Touch only the files under **files**. A task is done when its
+**acceptance** commands pass, `npm test` passes, its box is ticked, and its line is in
+`docs/BUILD-LOG.md` (PLAN §6).
 
-Tasks in the same wave share no files and can run in parallel, **at most 3 at a time**. A task
-starts only when every task it depends on is done. There is no Opus review between milestones;
-one review of everything may run last (PLAN D22, §6). You try each milestone before the next one starts.
+**by** says who does the task (PLAN D25): `worker` is a Sonnet builder at `medium` effort in a fresh
+context; `main chat` is done directly, one task per chat. A task starts only when every task it
+depends on is done. M0–M4 were built with the old rules (waves, `high` effort); their tasks stay
+below as a record. **Next: M9.**
 
 | Wave | Tasks |
 |---|---|
@@ -19,9 +20,10 @@ one review of everything may run last (PLAN D22, §6). You try each milestone be
 | 9–13 | T30 · T31 · T35 → T32 → T33 → T34 → T36 — **end of M3** |
 | 14–16 | T40 · T41 → T42 → T43 — **end of M4** |
 | — | M5 skipped (D21) |
-| 20–21 | T60 · T61 · T62 → T6Z — **end of M6** |
+| — | M6 skipped (D30) |
 | — | M7 skipped (D23) |
-| — | T80 (team repo), any time after M2 |
+| 22–26 | T90 · T91 → T92 → T93 → T94 · T95 → T9Z — **end of M9** |
+| — | T80 (team repo), after M9, only when asked |
 
 Markers: `[ ]` todo · `[x]` done · `[!]` blocked (say why in BUILD-LOG).
 
@@ -357,38 +359,9 @@ Skipped by decision D21. The former T50–T52 are backlog item TB6.
 
 ---
 
-## M6 — Waves, recall, repo map
+## M6 — Waves, recall, repo map (skipped)
 
-### [ ] T60: `fleet waves`
-- wave: 20
-- files: `lib/tasks-parse.mjs`, `lib/cli/waves.mjs`, `test/waves.test.mjs`
-- depends-on: T21
-- read: SPEC §3 Parallel waves; PLAN §4.4 `tasks.md`
-- build: the parser for the exact `tasks.md` shape; `check` (overlap within a wave, missing/circular deps, globs, hot files outside the last task, batches of ≤ maxAgents, clamp 1–6); `worktrees <run> <w>` (one worktree and branch per task, recorded in `worktrees.json`); `finish <run> <w> [T<n>]` (stray-file check: files changed outside the task's `files`; merge `impl-log-T<n>.md` into `impl-log.md`).
-- acceptance: `node --test test/waves.test.mjs`
-
-### [ ] T61: Memory cards and recall
-- wave: 20
-- files: `lib/cli/memory-card.mjs`, `lib/cli/recall.mjs`, `lib/memory.mjs`, `test/memory.test.mjs`
-- depends-on: T20
-- read: SPEC §4 (recall.mjs, memory-card.mjs)
-- build: as in SPEC, with the exact scoring and limits; scrubbed.
-- acceptance: `node --test test/memory.test.mjs` with 5 fixture runs: the right card ranks first; the minimum score holds; the size limits hold.
-
-### [ ] T62: Repo map
-- wave: 20
-- files: `lib/cli/repo-map.mjs`, `test/repo-map.test.mjs`
-- depends-on: T21
-- read: SPEC §4 (repo-map.mjs)
-- build: `ensure`, `modules`, `check` as in SPEC; a rebuild when HEAD changes; npm workspaces, `Package.swift`, `settings.gradle`, else top folders.
-- acceptance: `node --test test/repo-map.test.mjs` with fixture repos of each kind.
-
-### [ ] T6Z: M6 integrate and verify
-- wave: 21
-- files: `skills/ship/SKILL.md`, `agents/task-splitter.md`, `agents/implementor.md`, `agents/planner.md`, `docs/BUILD-LOG.md`
-- depends-on: T60–T62
-- build: make sure the prompts call the real commands with the real flags (waves in ship step 4, recall in planner, repo-map in implementor).
-- acceptance: `npm test`
+Skipped by decision D30. The former T60–T6Z are backlog item TB8.
 
 ---
 
@@ -404,10 +377,77 @@ Do this only when a human asks for it, and follow that repo's own rules for bran
 decision records. The details live in a local, untracked note (`docs/local/`), not here.
 
 ### [ ] T80: Enable the plugin and add the policy in the team repo
-- wave: after M2
-- depends-on: M1, M2 done; O1 settled
+- depends-on: M9 done; O1 settled
 - build: enable the plugin in the repo's `.claude/settings.json` (marketplace `3latko/agent-fleet`, nothing else, D2), add `.claude/agent-fleet.json` and `.claude/agent-fleet.md`, point the repo's own review skill at `/agent-fleet:pr-review`, and record the change the way that repo records decisions.
 - acceptance: the repo's standard checks pass; a fresh clone in Claude Code offers to install the plugin after the trust dialog; `/agent-fleet:ship` in `ask` mode stops before pushing.
+
+---
+
+## M9 — The smaller fleet
+
+Decisions D24–D38. Do M9 in this order; the plugin works again after T93.
+
+### [ ] T90: `fleet run commit`, `pr` with its gate, and `list`
+- wave: 22
+- by: worker
+- files: `lib/cli/run.mjs`, `lib/publish.mjs`, `test/publish.test.mjs`
+- depends-on: —
+- read: PLAN D8, D16, D28, D34, §4.3, §4.4 (`push-approved`, `checks.json`), §4.6; `agents/git-operator.md` (the trailers, PR body and reviewer rules to carry over)
+- build: the commands as in §4.6. `commit` runs every policy check and stops at the first failure with its last 40 lines; stages only the named files and refuses a file outside the worktree; checks `commit.subjectPattern`; adds the trailers; journals each check run and writes `checks.json`. `pr` runs the gate of D34 first (`files` comes from the worker's `delegation` event in the journal; without it, print the list of changed files instead), then refuses without `push-approved` in `ask` mode, on a branch other than `agent/run-<id>`, and on a protected branch; never forces; opens the PR or updates the open one; requests `reviewers`; journals the URL. `list` prints the runs without a `run_ended` event, newest first. Take `gh` from `FLEET_GH` when set, as `ci-wait` does.
+- acceptance: `node --test test/publish.test.mjs` with a local bare remote and a fake `gh`: a failing check blocks the commit; an unnamed changed file stays unstaged; `ask` without approval pushes nothing; with approval the branch reaches the remote; a rejected push reports the error and doesn't force. The gate: uncommitted changes, a conflict with the base, a failing check and a file outside `files` each block the PR; a test file that lost lines is flagged in the output and the PR body, one that only gained lines is not; no checks in the policy prints "no checks ran"; checks that passed on the same commit don't run twice.
+
+### [ ] T91: Guards for three helpers and the main chat
+- wave: 22
+- by: worker
+- files: `hooks/scripts/guard-agents.mjs`, `hooks/hooks.json`, `test/guard-agents.test.mjs`; delete `hooks/scripts/guard-delegate.mjs`, `hooks/scripts/route.mjs`, `test/guard-delegate.test.mjs`
+- depends-on: —
+- read: PLAN D3, D13, D14, D28, D29, D33, D35, §4.8
+- build: the table in §4.8. `scout` and `reviewer` share the read-only rules. `worker` gets the pr-fixer rules on a PR head branch and the implementor rules on `agent/run-*`; when the branch can't be read, use the stricter set. The main-chat rules apply only inside a fleet run. The guard also matches Edit and Write, for a worker in the main checkout only (D35). Keep every existing deny case and move it to the new agent names; the tests for the removed delegate guard go with the guard.
+- acceptance: `node --test test/guard-agents.test.mjs`: every row of §4.8 has an allowed and a denied case; a main chat outside a fleet run is never denied, `git push` to `main` included. A worker is denied an Edit and a `git reset --hard` in the main checkout (also through `cd` and `git -C`), and allowed both in a linked worktree inside it.
+
+### [ ] T92: The three helper files
+- wave: 23
+- by: main chat
+- files: `agents/scout.md`, `agents/worker.md`, `agents/reviewer.md`, `test/manifest.test.mjs`; delete the seven old agent files
+- depends-on: T91
+- read: PLAN D24–D26, D33, D35, D37, §4.1, §4.2, §4.9; the old `implementor.md`, `pr-fixer.md` and `pr-reviewer.md`
+- build: frontmatter from §4.9. Each file at most 3 KB: what it returns, its limits, and when it stops. No fixed step lists for things the model does anyway. `scout` returns `file:line` and a short answer, never file dumps. `worker` covers a whole task, a single step and a PR fix in one file; it plans its own task, returns `plan-ready` when D27 needs approval, and commits with `fleet run commit`. `reviewer` returns findings with severity, file and line, and what it did not check.
+- acceptance: `npm test`; the manifest test checks the exact three names, a default `effort`, a `model`, a `maxTurns`, and the size limit.
+
+### [ ] T93: The five skills and the orchestrator style
+- wave: 24
+- by: main chat
+- files: `skills/**`, `board/public/deeplinks.js`, `test/feed.test.mjs`, `README.md`, `output-styles/orchestrator.md`; delete `skills/ship/references/tiers.md`
+- depends-on: T90, T92
+- read: PLAN D2, D10, D12, D25–D29, D31–D38, §4
+- build: `ship` as in D27 with a resume path (D32) and unattended mode (D31), at most 6 KB; the hard-signal list and the helper and effort table (§4.9) go in `skills/ship/references/helpers.md`. `ask`: read directly, `scout` for a wide search. `discuss`: the main chat lays out the options itself. `pr-review`: `reviewer`, same posting rules as now. `pr-fix`: one PR is fixed in the main chat, two or more get one `worker` each. The style is rewritten from D33, at most 3 KB: when to hand over, one worker per task, what it must not read, resuming a worker, and reporting to the user. `ship` works in both: directly, or with the task handed to a worker when the style is on. All of them: worker briefs without the main checkout's path (D35), at most two tries (D37), one helper at a time unless the user or the policy says otherwise (D38). The board's buttons use the new names, and "Review all" no longer asks for all reviewers in parallel.
+- acceptance: `npm test`; `grep -rnE "planner|task-splitter|implementor|git-operator|pr-fixer|pr-reviewer|visualizer" agents skills output-styles hooks board lib README.md` finds nothing.
+
+### [ ] T94: Remove what nothing uses, and one helper at a time
+- wave: 25
+- by: worker
+- files: `lib/policy.mjs`, `lib/cli/run.mjs`, `lib/cli/journal.mjs`, `board/state/index.mjs`, `board/public/app.js`, `board/public/style.css`, `docs/POLICY.md`, and the tests of those files
+- depends-on: T93
+- read: PLAN D27, D29, D30, D38, §4.3, §4.5, §4.6
+- build: drop `--tier`, `journal tier`, the tier badge, the memory-card hook in `journal end`, and `FLEET_GUARD`. The default of `parallel.maxAgents` becomes 1. `POLICY.md`: no tiers, no waves, `hotFiles` marked as unused but still accepted, the new names.
+- acceptance: `npm test`; `grep -rnwi "tier" lib board hooks skills` finds nothing.
+
+### [ ] T95: The results log
+- wave: 25
+- by: worker
+- files: `lib/results.mjs`, `lib/cli/results.mjs`, `hooks/scripts/results.mjs`, `hooks/hooks.json`, `test/results.test.mjs`
+- depends-on: T90, T91, T93
+- read: PLAN D14, D36, §4.5, §4.10; `lib/cost.mjs`; `hooks/scripts/journal.mjs`
+- build: a `SubagentStop` hook that appends the line of §4.10, and `fleet results` as in §4.6. Match the helper to its `delegation` event by agent id when the journal has it, otherwise by the run id in the brief and the agent's name. Write a field as null when it can't be found; never guess it.
+- acceptance: `node --test test/results.test.mjs` with fixture transcripts: a finished worker gives the right cost, turns and effort; a resumed one counts once in the summary; a helper without a run id writes nothing; a broken transcript exits 0 and writes nothing; no brief text ends up in the file.
+
+### [ ] T9Z: Try it, then compare it with the old fleet
+- wave: 26
+- by: main chat, with the user
+- files: `docs/BUILD-LOG.md`
+- depends-on: T94, T95
+- build: load the plugin with `claude --plugin-dir`, check in `/tasks` that a helper runs at the model and effort that were asked for, run `ship` once in a throwaway repo, and check that `fleet results` shows that run. Then the comparison: one medium task the user picks, from the same start commit, once in an orchestrator chat with the old fleet (the last commit before M9, in its own worktree) and once in one with the new fleet, with the same main-chat model and effort. If the usage limit allows, run it a third time in a direct chat. Record per run: cost (`lib/cost.mjs`, main chat and helpers apart), time, helpers started with their effort, whether the checks passed, and what one fresh reviewer finds in each diff. One task is a rough signal, not proof.
+- acceptance: the table is in BUILD-LOG, and the user has decided what to change, if anything.
 
 ---
 
@@ -420,3 +460,4 @@ decision records. The details live in a local, untracked note (`docs/local/`), n
 - TB5 A GitHub Actions workflow that runs `npm test` on push.
 - TB7 Cost watch and handover (SPEC §6 `costWatch` keys; skipped by D23): the `costWatch` config block and the board's context badge bands, context warnings as UserPromptSubmit context, the idle gate, a handover note by `claude -p --model <handoverModel>` with `FLEET_CHILD=1`, `/api/sessions/:id/handover`. Was T70.
 - TB6 The Needs you section (SPEC §5.3; skipped by D21): questions store and endpoints, answer and decision hooks, the board cards. Was T50–T52.
+- TB8 Parallel waves, memory cards and recall, and the repo map (SPEC §3 Parallel waves, §4; skipped by D30): `fleet waves check|worktrees|finish`, `fleet memory-card`, `fleet recall`, `fleet repo-map`. Was T60–T6Z.

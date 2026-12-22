@@ -1,5 +1,8 @@
 # Personal Fleet — spec
 
+> **The original spec, kept for reference.** `PLAN.md` wins where they differ. Since 2026-12-22 the
+> plan has three helpers instead of the specialists, no tiers and no waves, and a leaner orchestrator chat (D24–D38).
+
 A personal, company-free rebuild of a Claude Code "agent fleet": the main chat coordinates, specialist subagents do the work on cheaper models, and a local board shows every chat, its agents and your PRs.
 
 Scope kept: **agents + skills**, **Work board** (sessions, agents, Needs you), **PRs board**.
@@ -123,7 +126,7 @@ One JSON per line: `{v, seq, ts, runId, kind, …, causedBy}`. `seq` assigned un
 |---|---|---|
 | `step` | journal.mjs | workflow, step, status, note?, tier? |
 | `run_started` | journal-hook (first delegation) | workflow, sessionId, cwd, skill sha |
-| `delegation` | journal-hook (PreToolUse Agent, brief contains `run id:` and run folder exists) | agent, description, toolUseId, brief / briefFile |
+| `delegation` | journal-hook (PreToolUse Agent, brief contains `run id:` and run folder exists) | agent, model, effort, description, toolUseId, brief / briefFile |
 | `delegation_done` | journal-hook (SubagentStop / failure) | toolUseId, agentId, status, result / resultFile, prUrls |
 | `needs_input` · `decision` · `tier` · `ci` · `run_ended` | journal.mjs / ci-wait | as named |
 
@@ -224,7 +227,7 @@ Backoff 90 s → 3 → 6 → 15 min. Rate limit <300: skip team scan; <50: wait 
 
 **Buttons** open a new chat via deep link; the page posts nothing:
 - Review → `Review <url> with the pr-reviewer agent.`
-- Review all (N) → `Review these N PRs with the pr-reviewer agent, one pr-reviewer per PR, all started in parallel in one message. Pick each PR's reviewer model (opus if complicated, else sonnet) on that PR alone. PRs:\n<urls>`
+- Review all (N) → `Review these N PRs with the pr-reviewer agent, one pr-reviewer per PR, all started in parallel in one message. Pick each PR's reviewer model (opus if complicated, else sonnet) and effort (low if trivial, high if risky, else medium) on that PR alone. PRs:\n<urls>`
 - Fix findings (my non-draft PR with others' review) → `Address the review findings and answer every comment on <url> with the pr-fixer agent.`
 - A live/recent (15 min) linked reviewer/fixer session turns the button into "Open chat".
 
