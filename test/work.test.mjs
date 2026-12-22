@@ -333,14 +333,16 @@ test('out-of-order events are sorted by ts', () => {
 });
 
 test('a background Agent call that returns at launch leaves its agent running; a foreground one marks it done', () => {
-  const evs = (background) => [
+  const evs = (background, launched) => [
     ev('2026-12-18T10:00:00Z', 'prompt'),
     ev('2026-12-18T10:00:01Z', 'tool.pre', { tool_name: 'Agent', tool_use_id: 'tu_bg', description: 'bg job', background }),
     ev('2026-12-18T10:00:02Z', 'agent.start', { agentId: 'ag-bg-0001', agentType: 'builder', agent_transcript_path: '/t/bg.jsonl' }),
-    ev('2026-12-18T10:00:03Z', 'tool.post', { tool_name: 'Agent', tool_use_id: 'tu_bg' }),
+    ev('2026-12-18T10:00:03Z', 'tool.post', { tool_name: 'Agent', tool_use_id: 'tu_bg', background: launched }),
   ];
   const reader = readerFor({ '/t/bg.meta.json': { toolUseId: 'tu_bg' } });
   const now = Date.parse('2026-12-18T10:00:10Z');
   assert.equal(sessionOf(buildWork(evs(true), { now, reader })).agents[0].status, 'running');
   assert.equal(sessionOf(buildWork(evs(false), { now, reader })).agents[0].status, 'done');
+  // Often only the response says it runs in the background.
+  assert.equal(sessionOf(buildWork(evs(false, true), { now, reader })).agents[0].status, 'running');
 });

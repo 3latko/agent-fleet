@@ -24,7 +24,7 @@
 //
 // Agent status (first rule that matches):
 //   failed   the linked parent Agent call ended in tool.fail
-//   done     agent.stop seen, or the parent Agent call has a tool.post (not for run_in_background calls)
+//   done     agent.stop seen, or the parent Agent call has a tool.post (not for a background launch)
 //   stopped  the session ended while it was still running
 //   waiting  a notify attention event carrying this agentId, not yet cleared by that agent's tool events
 //   stale    no event for `staleSeconds`, unless a Bash call inside the agent is open for at most 12 min
@@ -271,7 +271,7 @@ export function buildWork(events, opts = {}) {
           if (a) a.openBash.delete(toolId);
           const c = !agentId ? s.calls.find((x) => x.toolUseId === toolId) : null;
           // A background Agent call returns at launch, so its tool.post doesn't mean the agent is done.
-          if (c && (e.type === 'tool.fail' || !c.background)) c.ended = e.type === 'tool.fail' ? 'fail' : 'post';
+          if (c && (e.type === 'tool.fail' || !(c.background || data.background === true))) c.ended = e.type === 'tool.fail' ? 'fail' : 'post';
         }
         break;
       case 'notify':

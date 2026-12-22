@@ -28,7 +28,7 @@ function textOf(home, runId, seq, key) {
   if (!line) return { status: 404 };
   let src = line;
   if (line[key] === undefined && line[`${key}File`] === undefined && line.kind === 'delegation' && key === 'result' && line.toolUseId) {
-    src = lines.find((e) => e.kind === 'delegation_done' && e.toolUseId === line.toolUseId) ?? line;
+    src = lines.findLast((e) => e.kind === 'delegation_done' && e.toolUseId === line.toolUseId) ?? line;
   }
   if (typeof src[key] === 'string') return { status: 200, text: src[key] };
   const file = src[`${key}File`];

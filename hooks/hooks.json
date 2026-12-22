@@ -133,6 +133,14 @@
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/telemetry.mjs\""
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/results.mjs\""
+          }
+        ]
       }
     ],
     "Notification": [

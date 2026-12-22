@@ -101,6 +101,7 @@ test('Agent call background flag comes from run_in_background', () => {
   const p = (extra) => ({ session_id: 's', tool_name: 'Agent', tool_use_id: 't', tool_input: { description: 'd', ...extra } });
   assert.equal(run('PreToolUse', p({ run_in_background: true })).data.background, true);
   assert.equal(run('PreToolUse', p({})).data.background, false);
+  assert.equal(run('PostToolUse', { ...p({}), tool_response: { isAsync: true, status: 'async_launched' } }).data.background, true);
   assert.equal(ev('PreToolUse-Bash').data.background, null);
 });
 

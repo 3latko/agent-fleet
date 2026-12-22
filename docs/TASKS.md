@@ -432,7 +432,7 @@ Decisions D24–D39. Do M9 in this order; the plugin works again after T93.
 - build: drop `--tier`, `journal tier`, the tier badge, the memory-card hook in `journal end`, and `FLEET_GUARD`. The default of `parallel.maxAgents` becomes 1. `POLICY.md`: no tiers, no waves, `hotFiles` marked as unused but still accepted, the new names. The file gate of `fleet run pr` follows D34 as changed on 2026-12-22: the first builder brief decides whether there is a file list, and `--allow-file <path>` lets one more file through.
 - acceptance: `npm test`; tests for both gate changes; `grep -rnwi "tier" lib board hooks skills` finds nothing.
 
-### [ ] T95: The results log
+### [x] T95: The results log
 - wave: 25
 - by: builder
 - files: `lib/results.mjs`, `lib/cli/results.mjs`, `hooks/scripts/results.mjs`, `hooks/scripts/journal.mjs`, `hooks/hooks.json`, `bin/fleet` if it lists subcommands, `README.md`, `test/results.test.mjs`, `test/hook-journal.test.mjs`

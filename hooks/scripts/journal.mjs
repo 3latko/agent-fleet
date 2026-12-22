@@ -2,20 +2,12 @@
 // Journal hook for the Agent tool (PLAN D3, §4.5). Logs delegations into the run journal when
 // the brief carries a `run id:` line for an existing run. Never decides anything: prints
 // nothing, and fails open on any error (D14).
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { isMain } from './entry.mjs';
 import { appendEvent, readJournal } from '../../lib/journal.mjs';
-import { runDir } from '../../lib/paths.mjs';
-import { isRunId } from '../../lib/runid.mjs';
+import { bareAgentId, prUrlsOf, runIdFromBrief, statusOf } from '../../lib/results.mjs';
 
-const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
-
-export function runIdFromBrief(prompt) {
-  if (typeof prompt !== 'string') return null;
-  const m = /^[ \t]*run id:[ \t]*(\S+)[ \t]*$/m.exec(prompt);
-  if (!m || !isRunId(m[1]) || !existsSync(runDir(m[1]))) return null;
-  return m[1];
-}
+export { runIdFromBrief };
 
 // A tool response is a string, {content: [{text}]}, or {result|output|text}; flatten it to text.
 export function responseText(r) {
@@ -47,16 +39,36 @@ function onPre(input, runId) {
   });
 }
 
+// A background launch: PostToolUse comes back at once, with or without run_in_background in
+// the input.
+function isAsyncLaunch(input) {
+  const r = input.tool_response;
+  return input.tool_input.run_in_background === true || r?.isAsync === true || r?.status === 'async_launched';
+}
+
+// Kept for the SubagentStop hook, which writes this helper's delegation_done. Readers that
+// don't know the kind skip it.
+function onLaunch(input, runId, events, delegation) {
+  const { toolUseId } = delegation;
+  if (events.some((e) => e.kind === 'agent_launched' && e.toolUseId === toolUseId)) return;
+  const agentId = bareAgentId(input.tool_response?.agentId ?? input.tool_response?.agent_id) ?? undefined;
+  appendEvent(
+    runId,
+    'agent_launched',
+    { sessionId: input.session_id, cwd: input.cwd, toolUseId, agentId },
+    { causedBy: delegation.seq },
+  );
+}
+
 function onDone(input, runId, failed) {
   const events = readJournal(runId);
-  // A background Agent call (run_in_background) returns from PostToolUse at launch, not at
-  // completion, so there is no result to log yet; writing delegation_done here would be wrong.
-  if (!failed && input.tool_input.run_in_background === true) return;
   const delegation = events.find((e) => e.kind === 'delegation' && e.toolUseId === input.tool_use_id);
   if (!delegation) return;
+  // At launch there is no result yet, so no delegation_done.
+  if (!failed && isAsyncLaunch(input)) return onLaunch(input, runId, events, delegation);
   if (events.some((e) => e.kind === 'delegation_done' && e.toolUseId === input.tool_use_id)) return;
   const result = failed ? String(input.error ?? '') : responseText(input.tool_response);
-  const status = failed ? 'failed' : (/^[ \t]*status:[ \t]*(\w+)/m.exec(result)?.[1] ?? 'unknown');
+  const status = failed ? 'failed' : (statusOf(result) ?? 'unknown');
   appendEvent(
     runId,
     'delegation_done',
@@ -67,7 +79,7 @@ function onDone(input, runId, failed) {
       agentId: input.agent_id ?? input.tool_response?.agentId ?? input.tool_response?.agent_id,
       status,
       result: result || undefined,
-      prUrls: [...new Set(result.match(PR_URL) ?? [])],
+      prUrls: prUrlsOf(result),
     },
     { causedBy: delegation.seq },
   );

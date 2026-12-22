@@ -225,6 +225,10 @@ never does in the normal flow. The hook instead puts `sessionId` and `cwd` on ev
 and `delegation_done` event; the board (M3) links a run to its sessions from those. Only a run
 without a journal (made by hand) gets its `run_started` from the hook.
 
+A background helper gets an `agent_launched` event at launch (with its agent id) and its
+`delegation_done` from the `SubagentStop` hook. A resumed helper with a new result gets another
+`delegation_done`; readers use the last one.
+
 ### 4.6 `fleet` CLI
 
 Output is short, and the exit codes are as listed. Every subcommand supports `--help`.

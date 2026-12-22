@@ -85,11 +85,19 @@ brief has a list; `--allow-file` lets one through), and the approval in `ask` mo
 - `fleet journal needs-input <run> "<question>" [--agent a]`: record a question for the user.
 - `fleet journal decision <run> D<n> "<text>"`: record a decision.
 - `fleet journal end <run> --outcome "<line>" [--pr url]`: close the run.
+- `fleet results [--days 30]`: per helper, model and effort: how many, the share whose first commit checks passed, median cost and median minutes.
 - `fleet ci-wait <pr> [--repo o/r] [--run id] [--max-minutes 9] [--fail-fast]`: wait for CI. Exit 0 pass, 1 fail, 2 pending at the maximum, 3 error.
 - `fleet doctor`: check Node, config, `gh`, policy and the board.
 - `fleet board [--port n]`: start the local board on `127.0.0.1` (default port 8790).
 
 `journal` accepts `--caused-by <seq>` on every subcommand. A subcommand that is not built yet exits 127.
+
+## Results log
+
+When a fleet helper with a run id stops, a hook adds one line to `~/.agent-fleet/results.jsonl`
+(mode 0600): run, helper, model, effort, minutes, turns, cost, status and how its checks went. It
+holds no brief, code or prompt text, and uses no model tokens. A resumed helper adds a new line
+with its totals so far; `fleet results` counts the last one.
 
 ## Environment variables
 

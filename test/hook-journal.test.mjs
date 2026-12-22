@@ -150,6 +150,26 @@ test('background launch writes nothing at PostToolUse', async () => {
   assert.equal(readJournal(RUN).some((e) => e.kind === 'delegation_done' && e.toolUseId === 'toolu_bg'), false);
 });
 
+test('an async launch without run_in_background keeps the agent id and writes no delegation_done', async () => {
+  await runHook(SCRIPT, pre('toolu_async', brief()));
+  const launch = post('toolu_async', brief(), { isAsync: true, status: 'async_launched', agentId: 'agent-b2' });
+  await runHook(SCRIPT, launch);
+  await runHook(SCRIPT, launch);
+  const ev = readJournal(RUN);
+  assert.equal(ev.some((e) => e.kind === 'delegation_done' && e.toolUseId === 'toolu_async'), false);
+  const launched = ev.filter((e) => e.kind === 'agent_launched' && e.toolUseId === 'toolu_async');
+  assert.equal(launched.length, 1);
+  assert.equal(launched[0].agentId, 'b2');
+  assert.equal(launched[0].causedBy, ev.find((e) => e.kind === 'delegation' && e.toolUseId === 'toolu_async').seq);
+});
+
+test('a plan-ready status is kept whole', async () => {
+  await runHook(SCRIPT, pre('toolu_plan', brief()));
+  await runHook(SCRIPT, post('toolu_plan', brief(), 'status: plan-ready'));
+  const done = readJournal(RUN).find((e) => e.kind === 'delegation_done' && e.toolUseId === 'toolu_plan');
+  assert.equal(done.status, 'plan-ready');
+});
+
 test('real flow: a run made by `fleet run new` is not started twice', async () => {
   const repo = tempRepo();
   try {
