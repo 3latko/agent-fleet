@@ -133,6 +133,10 @@ test('runid: slug, truncation, time format, branches', () => {
   assert.equal(makeRunId('abc---', now), '20261217-1830-abc');
   assert.equal(makeRunId('???', now), '20261217-1830-run');
   assert.ok(isRunId('20261217-1830-fix-login-redirect'));
+  // A goal that fills the whole slug: the id made from it must be valid.
+  const full = makeRunId('parseDuration accepts hours and seconds', now);
+  assert.equal(full, '20261217-1830-parseduration-accepts-ho');
+  assert.ok(isRunId(full));
   assert.ok(!isRunId('2026-12-17'));
   assert.ok(!isRunId('20261217-1830-Bad'));
   assert.ok(!isRunId('20261217-1830-' + 'a'.repeat(25)));

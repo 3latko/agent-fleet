@@ -190,6 +190,19 @@ test('a foreground helper gets exactly one delegation_done, and another only aft
   assert.deepEqual(done(run).map((e) => e.status), ['done', 'failed']);
 });
 
+test('a foreground helper that reports through SubagentHandback keeps its status and report', async () => {
+  const run = newRun();
+  const call = agentCall(run, 'toolu_hb');
+  await runHook(JOURNAL, call);
+  await runHook(JOURNAL, posted(call, {
+    status: 'completed',
+    agentId: 'hb1',
+    handbackReport: { text: 'status: escalate\nreason: decision' },
+    content: [text("This agent's report was delivered to you as a message.")],
+  }));
+  assert.deepEqual(done(run).map((e) => [e.status, e.result]), [['escalate', 'status: escalate\nreason: decision']]);
+});
+
 test('nothing is written without a run id, for another plugin, or from a broken transcript', async () => {
   const run = newRun();
   const noRun = [user(at(0), 'Just look.'), say(at(1), 'm1', text('status: done')), user(at(2), brief(run))];

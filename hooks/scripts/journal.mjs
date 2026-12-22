@@ -9,12 +9,15 @@ import { bareAgentId, prUrlsOf, runIdFromBrief, statusOf } from '../../lib/resul
 
 export { runIdFromBrief };
 
-// A tool response is a string, {content: [{text}]}, or {result|output|text}; flatten it to text.
+// A tool response is a string, {handbackReport: {text}}, {content: [{text}]}, or
+// {result|output|text}; flatten it to text.
 export function responseText(r) {
   if (r == null) return '';
   if (typeof r === 'string') return r;
   if (Array.isArray(r)) return r.map(responseText).filter(Boolean).join('\n');
   if (typeof r === 'object') {
+    // A helper that reported with SubagentHandback: `content` then holds only a pointer to it.
+    if (typeof r.handbackReport?.text === 'string') return r.handbackReport.text;
     if (r.content !== undefined) return responseText(r.content);
     for (const k of ['text', 'result', 'output']) if (typeof r[k] === 'string') return r[k];
   }
