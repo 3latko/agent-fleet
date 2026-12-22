@@ -71,12 +71,15 @@ git fetch origin <base> pull/<n>/head
 git worktree add --detach <worktree path> FETCH_HEAD
 ```
 
-Set `model` on each Agent call:
+Set `model` and `effort` on each Agent call:
 
-| PR | Model |
-|---|---|
-| Under about 300 changed lines, outside the areas below, or docs only | `sonnet` |
-| Larger, adds a lot of new logic, or touches a hard-signal area: money, auth, permissions, tokens, PII, logging or analytics, data or schema, API contracts, CI and deploy workflows, or any path in the policy's `hardSignalPaths` | `opus` |
+| PR | Model | Effort |
+|---|---|---|
+| Docs only, or a small mechanical change | `sonnet` | `low` |
+| Under about 300 changed lines, outside the areas below | `sonnet` | `medium` |
+| Larger, adds a lot of new logic, or touches a hard-signal area: money, auth, permissions, tokens, PII, logging or analytics, data or schema, API contracts, CI and deploy workflows, or any path in the policy's `hardSignalPaths` | `opus` | `medium`; `high` when it touches a hard-signal area |
+
+A level the user names always wins. Use `xhigh` or `max` only when the user asks for it.
 
 In another harness, use its closest mid-size and strongest models.
 

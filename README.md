@@ -25,17 +25,19 @@ Choose the **Fleet orchestrator** output style to opt in. The plugin never sets 
 
 ## Agents
 
-Names are plugin-scoped: `agent-fleet:<name>`.
+Names are plugin-scoped: `agent-fleet:<name>`. Effort is the default; the skills pick `low`,
+`medium` or `high` for each call, and a level you name always wins (Claude Code 2.1.292 or newer).
+These seven are about to become three helpers (milestone M9 in `docs/TASKS.md`).
 
-| Agent | Model | What it does |
-|---|---|---|
-| `agent-fleet:planner` | opus (sonnet at T1) | Writes `plan.md`, or lays out options for a decision. Never edits code. |
-| `agent-fleet:task-splitter` | opus | Splits an approved plan into tasks and waves (`tasks.md`). |
-| `agent-fleet:implementor` | sonnet | Writes the code and tests for one task, in one worktree, on its own files only. |
-| `agent-fleet:git-operator` | haiku | Commits with trailers, then pushes the run branch and opens the PR when allowed. |
-| `agent-fleet:pr-reviewer` | sonnet or opus | Reviews one PR in a fresh context and returns findings. Posts nothing. |
-| `agent-fleet:pr-fixer` | sonnet | Fixes the review comments on one PR, replies, pushes to its head branch, re-requests review. |
-| `agent-fleet:visualizer` | sonnet | Draws a diagram or one-page visual into `~/fleet-visuals/`. |
+| Agent | Model | Effort | What it does |
+|---|---|---|---|
+| `agent-fleet:planner` | opus (sonnet at T1) | medium | Writes `plan.md`, or lays out options for a decision. Never edits code. |
+| `agent-fleet:task-splitter` | opus | medium | Splits an approved plan into tasks and waves (`tasks.md`). |
+| `agent-fleet:implementor` | sonnet | medium | Writes the code and tests for one task, in one worktree, on its own files only. |
+| `agent-fleet:git-operator` | haiku | low | Commits with trailers, then pushes the run branch and opens the PR when allowed. |
+| `agent-fleet:pr-reviewer` | sonnet or opus | medium | Reviews one PR in a fresh context and returns findings. Posts nothing. |
+| `agent-fleet:pr-fixer` | sonnet | medium | Fixes the review comments on one PR, replies, pushes to its head branch, re-requests review. |
+| `agent-fleet:visualizer` | sonnet | low | Draws a diagram or one-page visual into `~/fleet-visuals/`. |
 
 ## Skills
 

@@ -2,6 +2,7 @@
 name: git-operator
 description: Commits a run's finished work with the standard trailers, then pushes the run branch and opens the pull request when push is allowed. Use after the implementors are done and the checks pass. For parallel waves it also cherry-picks the task sub-branches into the run branch in task order.
 model: haiku
+effort: low
 tools: Bash, Read, Write
 ---
 

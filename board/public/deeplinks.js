@@ -27,7 +27,7 @@ export const reviewPrompt = (url) => (isPrUrl(url) ? `Review ${url} with the age
 export function reviewAllPrompt(urls) {
   const list = (Array.isArray(urls) ? urls : []).filter(isPrUrl);
   if (!list.length) return null;
-  return `Review these ${list.length} PRs with the agent-fleet:pr-reviewer agent, one pr-reviewer per PR, all started in parallel in one message. Pick each PR's reviewer model (opus if complicated, else sonnet) on that PR alone. PRs:\n${list.join('\n')}`;
+  return `Review these ${list.length} PRs with the agent-fleet:pr-reviewer agent, one pr-reviewer per PR, all started in parallel in one message. Pick each PR's reviewer model (opus if complicated, else sonnet) and effort (low if trivial, high if risky, else medium) on that PR alone. PRs:\n${list.join('\n')}`;
 }
 
 export const fixPrompt = (url) => (isPrUrl(url) ? `Address the review findings and answer every comment on ${url} with the agent-fleet:pr-fixer agent.` : null);

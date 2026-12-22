@@ -60,7 +60,9 @@ git worktree add <worktree path> -B <head branch> origin/<head branch>
 ```
 
 Start one `agent-fleet:pr-fixer` per PR with the Agent tool, all in one message so they run in
-parallel, each with `model` set to `sonnet`. Give each a brief in the delegation format (`repo`,
+parallel, each with `model` set to `sonnet` and `effort` set for that PR: `low` when every comment
+is wording or a nit, `high` when a fix touches money, auth, permissions, personal data or stored
+data, or when round 1 did not solve it, otherwise `medium`. A level the user names wins. Give each a brief in the delegation format (`repo`,
 `worktree`, `branch` = the PR head branch, `policy`), and in the free text:
 
 - The PR number or URL.

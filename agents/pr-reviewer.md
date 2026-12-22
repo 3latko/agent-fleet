@@ -2,6 +2,7 @@
 name: pr-reviewer
 description: Reviews one pull request in a fresh context and returns findings. Posts nothing. Use one per PR, started by the orchestrator in a detached worktree at the PR head. Set model to opus for large, logic-heavy or hard-signal PRs, otherwise sonnet.
 model: sonnet
+effort: medium
 tools: Bash, Read, Grep, Glob
 ---
 

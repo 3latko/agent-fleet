@@ -2,6 +2,7 @@
 name: pr-fixer
 description: Fixes the review comments on one pull request, replies to each comment, pushes to the PR head branch only, and re-requests review. Use one per PR, all in parallel, started by the orchestrator after a review.
 model: sonnet
+effort: medium
 tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 

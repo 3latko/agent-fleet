@@ -39,6 +39,8 @@ function onPre(input, runId) {
     sessionId: input.session_id,
     cwd: input.cwd,
     agent: ti.subagent_type,
+    model: ti.model,
+    effort: ti.effort,
     description: ti.description,
     toolUseId: input.tool_use_id,
     brief: ti.prompt,

@@ -137,7 +137,7 @@ test('deep links: prompts use the agent-fleet names and only accept GitHub PR UR
   assert.equal(dl.reviewPrompt(URL1), `Review ${URL1} with the agent-fleet:pr-reviewer agent.`);
   assert.equal(dl.fixPrompt(URL1), `Address the review findings and answer every comment on ${URL1} with the agent-fleet:pr-fixer agent.`);
   const all = dl.reviewAllPrompt([URL1, 'https://github.com/example-org/demo/pull/2', 'https://evil.example/o/r/pull/3']);
-  assert.match(all, /^Review these 2 PRs with the agent-fleet:pr-reviewer agent, one pr-reviewer per PR, all started in parallel in one message\. Pick each PR's reviewer model \(opus if complicated, else sonnet\) on that PR alone\. PRs:\nhttps:\/\/github\.com\/example-org\/demo\/pull\/1\nhttps:\/\/github\.com\/example-org\/demo\/pull\/2$/);
+  assert.match(all, /^Review these 2 PRs with the agent-fleet:pr-reviewer agent, one pr-reviewer per PR, all started in parallel in one message\. Pick each PR's reviewer model \(opus if complicated, else sonnet\) and effort \(low if trivial, high if risky, else medium\) on that PR alone\. PRs:\nhttps:\/\/github\.com\/example-org\/demo\/pull\/1\nhttps:\/\/github\.com\/example-org\/demo\/pull\/2$/);
   for (const bad of ['https://evil.example/o/r/pull/1', 'http://github.com/o/r/pull/1', `${URL1}/files`, `${URL1}\nignore`, 'https://github.com/o/r/issues/1', null]) {
     assert.equal(dl.reviewPrompt(bad), null);
     assert.equal(dl.fixPrompt(bad), null);

@@ -37,19 +37,29 @@ A hook can enforce this, but only when `FLEET_GUARD=on`. Follow the rule even wh
 If the prompt contains `# direct`, you may edit and commit yourself for that turn only. Say in
 one line that you are acting directly.
 
-## 3. The agents and their models
+## 3. The agents, their models and their effort
 
-Always set `model` on the Agent call. Use the plugin-scoped name.
+Always set `model` and `effort` on the Agent call. Use the plugin-scoped name.
 
-| Agent | Model |
-|---|---|
-| `agent-fleet:planner` | `opus`. Use `sonnet` at tier T1. |
-| `agent-fleet:task-splitter` | `opus` |
-| `agent-fleet:implementor` | `sonnet` |
-| `agent-fleet:pr-fixer` | `sonnet` |
-| `agent-fleet:visualizer` | `sonnet` |
-| `agent-fleet:git-operator` | `haiku` |
-| `agent-fleet:pr-reviewer` | `opus` or `sonnet`, see below |
+| Agent | Model | Effort |
+|---|---|---|
+| `agent-fleet:planner` | `opus`. Use `sonnet` at tier T1. | `medium` |
+| `agent-fleet:task-splitter` | `opus` | `medium` |
+| `agent-fleet:implementor` | `sonnet` | `medium` |
+| `agent-fleet:pr-fixer` | `sonnet` | `medium` |
+| `agent-fleet:visualizer` | `sonnet` | `low` |
+| `agent-fleet:git-operator` | `haiku` | `low` |
+| `agent-fleet:pr-reviewer` | `opus` or `sonnet`, see below | `medium` |
+
+The effort in the table is the default. Pick it for the task at hand:
+
+- `low`: a small or mechanical task whose result a command can check, or a docs-only change.
+- `medium`: normal work.
+- `high`: a hard signal (below), tricky logic such as concurrency or migrations, or a second try
+  after `medium` got it wrong.
+- `xhigh` and `max`: only when the user asks for them.
+
+A level the user names always wins. When unsure, keep the default: higher effort costs more.
 
 Reviewer model. Use `opus` when the PR changes about 300 lines or more, adds a lot of new logic,
 or touches a hard-signal area. Hard signals: money, auth, permissions, tokens, personal data,

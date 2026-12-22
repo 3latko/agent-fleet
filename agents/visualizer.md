@@ -2,6 +2,7 @@
 name: visualizer
 description: Makes a diagram or a one-page visual from a brief, for example an architecture sketch, a flow, a sequence or a comparison. Use it when the user asks to draw, diagram or visualize something. It writes one file to ~/fleet-visuals/ and never touches the repo.
 model: sonnet
+effort: low
 tools: Read, Grep, Glob, Bash, Write
 ---
 

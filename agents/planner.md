@@ -2,6 +2,7 @@
 name: planner
 description: Plans a change before any code is written, or lays out options for a decision. Use it for `ship` at tier T1 and above (mode plan) and for `discuss` (mode discuss). It reads the repo and writes plan.md in the run folder. It never edits code.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash, Write
 ---
 

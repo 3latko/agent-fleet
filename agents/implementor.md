@@ -2,6 +2,7 @@
 name: implementor
 description: Writes the code and the tests for one task, inside one worktree and only on the files it was given. Use it for every edit in `ship`: alone at T0 and T1, one per task in a wave at T2 and T3. It never commits or pushes. The git-operator does that.
 model: sonnet
+effort: medium
 tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 

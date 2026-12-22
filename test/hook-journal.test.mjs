@@ -48,6 +48,17 @@ test('logs run_started once and a delegation per call', async () => {
   assert.match(d[0].brief, /^run id:/);
 });
 
+test('a delegation records the model and effort of the call, when set', async () => {
+  const input = pre('toolu_effort', brief());
+  Object.assign(input.tool_input, { model: 'opus', effort: 'high' });
+  await runHook(SCRIPT, input);
+  const ev = readJournal(RUN);
+  const d = ev.find((e) => e.toolUseId === 'toolu_effort');
+  assert.equal(d.model, 'opus');
+  assert.equal(d.effort, 'high');
+  assert.ok(!('effort' in ev.find((e) => e.toolUseId === 'toolu_1')));
+});
+
 test('long briefs become files', async () => {
   await runHook(SCRIPT, pre('toolu_long', brief() + '\n' + 'x'.repeat(3000)));
   const d = readJournal(RUN).find((e) => e.toolUseId === 'toolu_long');

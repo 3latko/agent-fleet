@@ -56,13 +56,14 @@ test('agents, skills and output styles have name and description', () => {
   }
 });
 
-test('agent model is valid and agents avoid hooks, mcpServers, permissionMode', () => {
+test('agent model and effort are valid and agents avoid hooks, mcpServers, permissionMode', () => {
   for (const { kind, path } of listFiles()) {
     if (kind !== 'agent') continue;
     const fm = parseFrontmatter(readFileSync(path, 'utf8'));
     if (fm.model !== undefined) {
       assert.match(fm.model, /^(opus|sonnet|haiku|inherit)$/, `${path}: bad model`);
     }
+    assert.match(fm.effort ?? '', /^(low|medium|high)$/, `${path}: needs a default effort`);
     for (const key of ['hooks', 'mcpServers', 'permissionMode']) {
       assert.equal(fm[key], undefined, `${path}: must not use ${key}`);
     }

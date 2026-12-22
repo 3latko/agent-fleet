@@ -2,6 +2,7 @@
 name: task-splitter
 description: Splits an approved plan.md into small tasks grouped in waves, so implementors can work in parallel without touching the same file. Use it for `ship` at tier T2 and T3 after the user approves the plan. It writes tasks.md in the run folder. It never edits code.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash, Write
 ---
 

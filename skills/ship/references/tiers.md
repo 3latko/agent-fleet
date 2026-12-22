@@ -21,6 +21,20 @@ How to choose:
 
 When unsure between two tiers, take the higher one. The user can force a tier with `--tier <n>` (a number from 0 to 3).
 
+## Effort
+
+Pick `effort` for each Agent call by its own task, not by the run's tier. A level the user names
+always wins. When unsure, use the default: higher effort costs more.
+
+| Agent | Default | `low` when | `high` when |
+|---|---|---|---|
+| `agent-fleet:planner` | `medium` | The T1 plan covers one or two files | T3, or a hard signal |
+| `agent-fleet:task-splitter` | `medium` | The plan already lists the tasks | Never |
+| `agent-fleet:implementor` | `medium` | The edit is mechanical and its acceptance commands settle it (most of T0) | Its files touch a hard signal, the logic is tricky (concurrency, migrations), or a `medium` try failed |
+| `agent-fleet:git-operator` | `low` | Always | Never |
+
+Use `xhigh` or `max` only when the user asks for it.
+
 ## Hard signals (force T2 or higher)
 
 - Money: prices, payments, refunds, invoices, totals.

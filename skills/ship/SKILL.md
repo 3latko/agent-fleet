@@ -13,7 +13,9 @@ This skill works in the main chat, with or without the "Fleet orchestrator" outp
 
 ## Rules for the whole run
 
-- Every Agent call sets `model` and uses the plugin-scoped name (`agent-fleet:planner`, ...).
+- Every Agent call sets `model` and `effort` and uses the plugin-scoped name
+  (`agent-fleet:planner`, ...). Pick the effort for that call from "Effort" in
+  [references/tiers.md](references/tiers.md).
 - Every brief starts with the fields below, one per line, then a blank line, then the goal and
   instructions in plain text. Leave out a field that does not apply.
 
