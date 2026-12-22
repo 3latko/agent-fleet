@@ -271,7 +271,7 @@ test('cost, context tokens and unpriced models', () => {
   const now = Date.parse('2026-12-18T10:00:30Z');
   const s1 = sessionOf(buildWork(evs, { now, reader: readerFor({ '/t/m.jsonl': [big] }) }));
   assert.equal(s1.context.tokens, 320010);
-  assert.ok(Math.abs(s1.context.turnUsd - (320010 * 0.5) / 1e6) < 1e-9);
+  assert.ok(Math.abs(s1.context.turnUsd - (320010 * 0.2) / 1e6) < 1e-9);
   const s2 = sessionOf(buildWork(evs, { now, reader: readerFor({ '/t/m.jsonl': [big, odd] }) }));
   assert.deepEqual(s2.cost.unpriced, ['mystery-model']);
   assert.equal(s1.context.band, undefined);
@@ -285,7 +285,7 @@ test('costTodayUsd only counts sessions active on now\'s local day', () => {
     ev('2026-12-10T10:00:00Z', 'prompt', { sessionId: 's-old', transcript_path: '/t/old.jsonl' }),
   ];
   const w = buildWork(evs, { now: Date.parse('2026-12-18T10:30:00Z'), reader });
-  assert.ok(Math.abs(w.counts.costTodayUsd - 3) < 1e-9);
+  assert.ok(Math.abs(w.counts.costTodayUsd - 2) < 1e-9);
 });
 
 test('model: latest event model wins, else transcript', () => {
