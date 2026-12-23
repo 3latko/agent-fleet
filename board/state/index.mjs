@@ -10,6 +10,7 @@ import { execFile } from 'node:child_process';
 import { join, dirname, resolve, basename } from 'node:path';
 import { buildWork } from './work.mjs';
 import { isRunId } from '../../lib/runid.mjs';
+import { findClaude } from '../../lib/claude-bin.mjs';
 
 const RECOMPUTE_MS = 2000;
 const CACHE_MAX = 300;
@@ -263,8 +264,10 @@ export function parseAgentsJson(text, takenAt) {
 function claudeAgentsSource(now) {
   return () =>
     new Promise((resolveSrc, reject) => {
+      const claude = findClaude();
+      if (!claude) return reject(Object.assign(new Error('claude not found'), { code: 'ENOENT' }));
       execFile(
-        'claude',
+        claude,
         ['agents', '--json'],
         { timeout: 5000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, FLEET_CHILD: '1' } },
         (err, stdout) => {

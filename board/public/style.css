@@ -29,6 +29,12 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 
 @media (max-width: 599px) { .counts { order: 5; flex-basis: 100%; } }
 .cnt { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .cost { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.plugin { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-size: 12px; color: var(--muted); }
+.plugin:empty { display: none; }
+.plugin span { max-width: 60ch; overflow-wrap: anywhere; }
+.plugin .plugin-error { color: var(--failed); }
+.plugin button { font: inherit; padding: 2px 8px; border: 1px solid var(--accent); background: var(--bg); color: var(--accent); border-radius: 4px; cursor: pointer; }
+.plugin button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
 .menu { display: flex; gap: 4px; }
 .menu button { font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 4px; cursor: pointer; }
 .menu button[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }

@@ -36,7 +36,7 @@ function writeChatApp(home, app) {
 }
 
 // A JSON body from a POST: null once the reply (415, 413 or 400) has been sent.
-async function jsonBody(req, res) {
+export async function jsonBody(req, res) {
   const ct = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
   if (ct !== 'application/json') return void sendJson(res, 415, { ok: false, error: 'content-type must be application/json' });
   const body = await readBody(req, MAX_POST_BYTES);

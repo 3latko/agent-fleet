@@ -6,6 +6,7 @@ import { createState, startLiveOverlay, runDetails, runDir, parseJsonl } from '.
 import { isRunId } from '../lib/runid.mjs';
 import { listAgents } from '../lib/agents.mjs';
 import { registerPrs } from './routes-prs.mjs';
+import { registerPlugin } from './routes-plugin.mjs';
 import { visibleState } from './state/visible.mjs';
 
 export const SSE_MIN_GAP_MS = 500;
@@ -54,6 +55,7 @@ export async function register(ctx) {
   if (process.env.FLEET_LIVE !== 'off') stops.push(startLiveOverlay(state));
   const prs = registerPrs(ctx, state);
   stops.push(prs.stop);
+  registerPlugin(ctx);
 
   const shownState = () => visibleState(state.get(), now(), config);
   const rowIds = (v) => v.groups.flatMap((g) => g.sessions.flatMap((s) => [s, ...s.agents].map((r) => (r.hidden ? '-' : '') + r.id))).join();

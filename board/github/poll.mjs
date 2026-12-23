@@ -25,6 +25,12 @@ export function parsePrUrl(url) {
 
 const keyOf = (r) => `${r.owner}/${r.name}#${r.number}`;
 
+// The `gh` to run, as {cmd, args}: the given one, else FLEET_GH, then config.github.ghPath, then `gh`.
+export function ghCommand(config, gh) {
+  const spec = gh ?? process.env.FLEET_GH ?? config?.github?.ghPath ?? 'gh';
+  return typeof spec === 'string' ? { cmd: spec, args: [] } : { cmd: spec.cmd, args: spec.args ?? [] };
+}
+
 class GhError extends Error {
   constructor(status, message) {
     super(message);
@@ -32,7 +38,7 @@ class GhError extends Error {
   }
 }
 
-function shortMessage(text) {
+export function shortMessage(text) {
   const line = String(text || '').trim().split('\n')[0] || 'gh failed';
   return line
     .replace(/\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g, '[redacted]')
@@ -85,8 +91,7 @@ function abortableSleep() {
 export function createPoller({ config, home, now = Date.now, gh, linkedUrls = () => [], onUpdate = () => {}, sleep } = {}) {
   const github = config?.github ?? {};
   const disabled = process.env.FLEET_GITHUB === 'off' || github.enabled === false;
-  const ghSpec = gh ?? process.env.FLEET_GH ?? github.ghPath ?? 'gh';
-  const { cmd, args: ghPrefix } = typeof ghSpec === 'string' ? { cmd: ghSpec, args: [] } : { cmd: ghSpec.cmd, args: ghSpec.args ?? [] };
+  const { cmd, args: ghPrefix } = ghCommand(config, gh);
   const file = join(home, 'prs.json');
   const timers = sleep ? null : abortableSleep();
   const wait = sleep ?? timers.sleep;

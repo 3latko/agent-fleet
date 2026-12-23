@@ -80,6 +80,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D41 | **Inactive rows drop off the board**, asked for by the user on 2026-12-23. A session or agent with no event for `hideAfterMinutes` (default 30, `0` never) is left out of the page and its header counts. Running and waiting ones stay. Only the page's copy is trimmed (`board/state/visible.mjs`): PR linking, run details and today's cost use everything. The page can bring hidden rows back: the last 24 hours' (not the calendar day, which is empty just after midnight), or all agents of one session. |
 | D42 | **Which PR addresses count**, fixed on 2026-12-23 after a made-up one from a test file showed on a session. A prompt or reply naming a PR counts. Tool output counts only from a command or tool that works with PRs (`git push`, `gh pr`, `fleet run pr` or `status`, `fleet ci-wait`, a PR connector, a helper's report). |
 | D43 | **Rows keep their place on the board**, asked for by the user on 2026-12-23. Folders and sessions sort by the user's last prompt, close to Claude Code's sidebar (by folder, last updated). Tool activity and automatic prompts move nothing. Running and waiting subagents come first in their session, then the rest, latest start or resume first in each part. |
+| D44 | **The plugin has no version number**, decided by the user on 2026-12-23. `plugin.json` and the marketplace entry leave `version` out, so Claude Code uses the commit as the version and every commit on main is an update. With a fixed version, `claude plugin update` said "already at the latest version" and kept the old copy. A test keeps it out. The board shows when the installed commit differs from the head of the repo's default branch, any commit counting, and its button runs `claude plugin marketplace update` then `claude plugin update`. It is the only thing on the page that changes what is installed, so it takes nothing from the request and answers only the board's own origin. |
 
 **Open, with a proposed default:**
 
@@ -94,7 +95,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 
 ```
 agent-fleet/
-  .claude-plugin/plugin.json       name, version, description, author, license, repository
+  .claude-plugin/plugin.json       name, description, author, license, repository (no version, D44)
   .claude-plugin/marketplace.json  {"name":"agent-fleet","owner":{…},"plugins":[{"name":"agent-fleet","source":"./"}]}
   output-styles/orchestrator.md
   agents/      scout · builder · reviewer (.md)
@@ -104,7 +105,7 @@ agent-fleet/
   bin/fleet                        #!/usr/bin/env node — dispatches to lib/cli/<sub>.mjs
   lib/         paths · config · policy · scrub · runid · journal · git · cost · … (.mjs)
   lib/cli/     journal · run · ci-wait · board · doctor (.mjs)
-  board/       server.mjs · state/ · github/ · public/ (index.html, app.js, work.js, prs.js, deeplinks.js, style.css)
+  board/       server.mjs · state/ · github/ · public/ (index.html, app.js, work.js, prs.js, plugin.js, deeplinks.js, style.css)
   test/        *.test.mjs · fixtures/
   docs/        SPEC.md · PLAN.md · TASKS.md · POLICY.md · BUILD-LOG.md
   package.json {"type":"module","engines":{"node":">=20"},"scripts":{"test":"node --test test/*.test.mjs","board":"node bin/fleet board"}}

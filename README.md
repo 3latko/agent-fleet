@@ -117,7 +117,8 @@ with its totals so far; `fleet results` counts the last one.
 |---|---|
 | `FLEET_HOME` | Data directory. Default `~/.agent-fleet`. |
 | `FLEET_URL` | Board URL. Without it the hooks stay quiet. |
-| `FLEET_GITHUB` | `off` stops the board polling GitHub (`npm test` sets it). |
+| `FLEET_GITHUB` | `off` stops the board polling GitHub and checking for a newer plugin (`npm test` sets it). |
+| `FLEET_CLAUDE` | The `claude` program the board runs. Default: looked up on `PATH`, in common folders and in the desktop app. |
 | `FLEET_LIVE` | `off` skips the board's `claude agents --json` overlay (tests set it). |
 | `FLEET_CHILD` | `1` silences the telemetry hook, for child `claude -p` processes you start yourself. |
 | `FLEET_GH` | Test override: the `gh` binary that `fleet` runs. |
@@ -148,3 +149,9 @@ sorts them into sections, links them to the sessions and runs behind them, and k
 of new reviews, requests and pushes (`github.notify: true` in the config adds macOS banners). Its
 Review, Review all and Fix findings buttons open a new chat with the prompt filled in (desktop app,
 VS Code or Cursor); the page never writes to GitHub. `FLEET_GITHUB=off` turns polling off.
+
+The header also says whether the installed plugin is behind the default branch on GitHub (asked
+through `gh`, at most once an hour). The plugin has no version number, so every new commit counts.
+**Update plugin** runs `claude plugin marketplace update agent-fleet` and then
+`claude plugin update agent-fleet@agent-fleet --scope user`. Afterwards start a new chat, since
+running ones keep the old copy. Restart the board too if you started it from the installed plugin.
