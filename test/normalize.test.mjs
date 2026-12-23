@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers.mjs';
-import { normalize, TYPES, LIMITS } from '../lib/normalize.mjs';
+import { normalize, TYPES, LIMITS, eventPrUrls } from '../lib/normalize.mjs';
 
 const DIR = join(ROOT, 'test', 'fixtures', 'hook-inputs');
 const fx = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
@@ -204,3 +204,15 @@ test('garbage input never throws and gives nulls', () => {
   assert.equal(normalize(undefined, { now: NOW }).type, TYPES.UNKNOWN);
   assert.doesNotThrow(() => normalize({ event: 'Stop', payload: { timestamp: 'nonsense' } }, { now: 'bad' }));
 });
+
+test('eventPrUrls: tool output counts only from PR commands and tools', () => {
+  const pr_urls = ['https://github.com/o/r/pull/1'];
+  const post = (d) => eventPrUrls('tool.post', { pr_urls, ...d });
+  for (const command of ['grep -rn pull test', 'cat notes.md', 'echo "gh pr list"']) assert.deepEqual(post({ tool_name: 'Bash', command }), []);
+  assert.deepEqual(post({ tool_name: 'Read' }), []);
+  for (const command of ['gh pr view 1', 'cd x && gh pr list', 'fleet run status r', 'node bin/x; fleet ci-wait 1']) assert.deepEqual(post({ tool_name: 'Bash', command }), pr_urls);
+  assert.deepEqual(post({ tool_name: 'Bash', git_push: true }), pr_urls);
+  for (const tool_name of ['Agent', 'mcp__ccd_pr__get_status', 'mcp__github__create_pull_request']) assert.deepEqual(post({ tool_name }), pr_urls);
+  for (const type of ['prompt', 'stop']) assert.deepEqual(eventPrUrls(type, { pr_urls }), pr_urls);
+});
+

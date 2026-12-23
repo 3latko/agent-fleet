@@ -31,6 +31,29 @@ export function barOf(o, range, now) {
   return { left, width: right - left, quiet: closed ? 0 : 100 - right };
 }
 
+const RECENT_MS = 24 * 60 * 60 * 1000;
+const recent = (o, now) => now - o.lastTs <= RECENT_MS;
+
+// The rows to draw. Hidden ones come back with `all` (everything active in 24 hours) or when their
+// session is in `open` (all of that session's agents). `more` counts the agents still left out.
+export function shownGroups(groups, { all: showRecent = false, open = new Set(), now }) {
+  const wanted = (o, id) => !o.hidden || open.has(id) || (showRecent && recent(o, now));
+  const out = [];
+  for (const g of groups ?? []) {
+    const sessions = [];
+    for (const s of g.sessions ?? []) {
+      if (s.hidden && !(showRecent && recent(s, now))) continue;
+      const all = s.agents ?? [];
+      const agents = all.filter((a) => wanted(a, s.id));
+      sessions.push({ ...s, agents, more: all.length - agents.length });
+    }
+    if (sessions.length) out.push({ ...g, sessions });
+  }
+  return out;
+}
+export const hiddenRecent = (groups, now) =>
+  (groups ?? []).flatMap((g) => g.sessions ?? []).flatMap((s) => [s, ...(s.agents ?? [])]).filter((o) => o.hidden && recent(o, now)).length;
+
 export const agentName = (type) => String(type || 'agent').replace(/^agent-fleet:/, '');
 export const runName = (id) => String(id).replace(/^\d{8}-\d{4}-/, '');
 
@@ -67,6 +90,18 @@ function toggleCollapsed(id) {
   } catch {
     // storage may be blocked
   }
+}
+
+// What the user expanded, until the page is reloaded.
+let showAll = false;
+const openSessions = new Set();
+
+function moreButton(text, focus, onClick) {
+  const b = el('button', 'btn w-more', text);
+  b.type = 'button';
+  b.dataset.focus = focus;
+  b.addEventListener('click', onClick);
+  return b;
 }
 
 function prLine(url, prs) {
@@ -109,9 +144,9 @@ function bar(o, range, now) {
 }
 
 function row(kind, o, title, ctx) {
-  const r = el('div', `w-row ${kind}`);
+  const r = el('div', `w-row ${kind}${o.hidden ? ' aged' : ''}`);
   if (ctx.sel?.kind === kind && ctx.sel.id === o.id) r.classList.add('selected');
-  r.addEventListener('click', (e) => { if (!e.target.closest('a, .w-toggle')) ctx.onSelect(kind, o.id); });
+  r.addEventListener('click', (e) => { if (!e.target.closest('a, .w-toggle, .w-more')) ctx.onSelect(kind, o.id); });
   const fold = el('div', 'w-fold');
   const name = el('div', 'w-name');
   const open = el('button', 'w-title', title);
@@ -127,24 +162,36 @@ function row(kind, o, title, ctx) {
   return { r, fold, name };
 }
 
-function sessionRow(s, ctx, collapsed) {
-  const { r, fold, name } = row('session', s, s.label || 'session ' + String(s.id).slice(0, 8), ctx);
-  const agents = s.agents ?? [];
-  if (agents.length) {
-    const b = el('button', 'w-toggle', collapsed ? '▸' : '▾');
-    b.type = 'button';
-    b.dataset.focus = 'fold:' + s.id;
-    b.setAttribute('aria-expanded', String(!collapsed));
-    b.setAttribute('aria-label', (collapsed ? 'Show' : 'Hide') + ' agents');
-    b.addEventListener('click', () => { toggleCollapsed(s.id); ctx.rerender(); });
-    fold.append(b);
+// The arrow opens every agent of the session, inactive ones too, and closes them all again.
+function toggleAgents(s, open, folded) {
+  if (!open) {
+    openSessions.add(s.id);
+    if (folded) toggleCollapsed(s.id);
+    return;
   }
+  openSessions.delete(s.id);
+  // only active agents need folding: inactive ones are left out anyway
+  if (s.agents.some((a) => !a.hidden) || showAll) toggleCollapsed(s.id);
+}
+
+function sessionRow(s, ctx, { open, folded }) {
+  const { r, fold, name } = row('session', s, s.label || 'session ' + String(s.id).slice(0, 8), ctx);
+  const agents = s.agents;
+  const b = el('button', 'w-toggle');
+  b.type = 'button';
+  b.dataset.focus = 'fold:' + s.id;
+  b.title = open ? 'Hide subagents' : 'Show all subagents';
+  b.setAttribute('aria-expanded', String(open));
+  b.setAttribute('aria-label', b.title);
+  b.addEventListener('click', () => { toggleAgents(s, open, folded); ctx.rerender(); });
+  fold.append(b);
   const running = agents.filter((a) => ACTIVE.has(a.status)).length;
   const failed = agents.filter((a) => a.status === 'failed').length;
   const parts = ['Claude Code'];
   if (running) parts.push(running + ' running');
   if (agents.length - running - failed) parts.push(agents.length - running - failed + ' finished');
   if (failed) parts.push(failed + ' failed');
+  if (s.more) parts.push(s.more + ' inactive');
   add(name, el('div', 'w-sub', parts.join(' · ')));
   const runs = ctx.state.links?.sessions?.[s.id] ?? s.runIds ?? [];
   const chips = [...runs.map(runChip), ...(s.prUrls ?? []).map((u) => prLine(u, ctx.prs))].filter(Boolean);
@@ -179,27 +226,44 @@ function headRow(range) {
 
 // ctx: {state, prs, sel, now, elapsed, fmtUsd, onSelect(kind, id), rerender()}
 export function renderWork(box, ctx) {
-  const groups = ctx.state?.groups ?? [];
-  if (!groups.length) {
-    box.replaceChildren(el('p', 'empty', "No sessions yet. Set FLEET_URL in ~/.claude/settings.json env to this board's address, then start a Claude Code session."));
-    return;
-  }
+  const all = ctx.state?.groups ?? [];
+  const groups = shownGroups(all, { all: showAll, open: openSessions, now: ctx.now });
   const focused = box.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
-  const range = timeRange(groups, ctx.now);
-  const c = { ...ctx, range };
-  const collapsed = readCollapsed();
-  const out = [headRow(range)];
-  for (const g of groups) {
-    const sessions = g.sessions ?? [];
-    const head = el('div', 'w-group', g.name || '(unknown)');
-    head.title = g.cwd || '';
-    add(head, el('span', 'w-sub', `Claude Code · ${sessions.filter((s) => ACTIVE.has(s.status)).length} active`));
-    out.push(head);
-    for (const s of sessions) {
-      const folded = collapsed.has(s.id);
-      out.push(sessionRow(s, c, folded));
-      const agents = folded ? [] : s.agents ?? [];
-      agents.forEach((a, i) => out.push(agentRow(a, c, i === agents.length - 1)));
+  const out = [];
+  const hidden = hiddenRecent(all, ctx.now);
+  if (hidden) {
+    const b = moreButton(showAll ? 'Hide inactive' : `Show last 24 hours (${hidden} hidden)`, 'all', () => {
+      showAll = !showAll;
+      if (!showAll) openSessions.clear();
+      ctx.rerender();
+    });
+    b.setAttribute('aria-pressed', String(showAll));
+    out.push(add(el('div', 'w-tools'), b));
+  }
+  if (!groups.length) {
+    const older = ctx.state?.counts?.hiddenSessions ?? 0;
+    out.push(el('p', 'empty', older
+      ? `Nothing active lately. Hidden as inactive: ${older} ${older === 1 ? 'session' : 'sessions'} (hideAfterMinutes in ~/.agent-fleet/config.json).`
+      : "No sessions yet. Set FLEET_URL in ~/.claude/settings.json env to this board's address, then start a Claude Code session."));
+  } else {
+    const range = timeRange(groups, ctx.now);
+    const c = { ...ctx, range };
+    const collapsed = readCollapsed();
+    out.push(headRow(range));
+    for (const g of groups) {
+      const sessions = g.sessions;
+      const head = el('div', 'w-group', g.name || '(unknown)');
+      head.title = g.cwd || '';
+      add(head, el('span', 'w-sub', `Claude Code · ${sessions.filter((s) => ACTIVE.has(s.status)).length} active`));
+      out.push(head);
+      for (const s of sessions) {
+        const folded = collapsed.has(s.id);
+        const open = !folded && !s.more && (s.agents.length > 0 || openSessions.has(s.id));
+        out.push(sessionRow(s, c, { open, folded }));
+        const agents = folded ? [] : s.agents;
+        if (open && !agents.length) out.push(el('div', 'w-none', 'No subagents in this session'));
+        agents.forEach((a, i) => out.push(agentRow(a, c, i === agents.length - 1)));
+      }
     }
   }
   box.replaceChildren(...out);

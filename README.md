@@ -92,6 +92,18 @@ brief has a list; `--allow-file` lets one through), and the approval in `ask` mo
 
 `journal` accepts `--caused-by <seq>` on every subcommand. A subcommand that is not built yet exits 127.
 
+## Board settings
+
+The board reads `~/.agent-fleet/config.json` when it starts, so restart it after a change.
+Sessions and agents with no activity for `hideAfterMinutes` (default 30) drop off the page; ones
+that are running or need you stay, and costs and run journals keep everything. `0` never hides.
+**Show last 24 hours** brings back everything hidden that was active in that time, and the
+arrow on a session opens all of its subagents.
+
+```json
+{ "hideAfterMinutes": 30 }
+```
+
 ## Results log
 
 When a fleet helper with a run id stops, a hook adds one line to `~/.agent-fleet/results.jsonl`

@@ -382,3 +382,15 @@ test('a background Agent call that returns at launch leaves its agent running; a
   // Often only the response says it runs in the background.
   assert.equal(sessionOf(buildWork(evs(false, true), { now, reader })).agents[0].status, 'running');
 });
+
+test('a stop with no agent type and nothing before it is not a helper', () => {
+  const evs = [
+    ev('2026-12-18T10:00:00Z', 'prompt'),
+    ev('2026-12-18T10:00:01Z', 'tool.pre', { tool_name: 'Agent', tool_use_id: 'tu_x' }),
+    ev('2026-12-18T10:00:02Z', 'agent.stop', { agentId: 'suggestion', last_assistant_message: 'commit it' }),
+    ev('2026-12-18T10:00:03Z', 'agent.stop', { agentId: 'real', agentType: 'agent-fleet:scout' }),
+  ];
+  const w = buildWork(evs, { now: Date.parse('2026-12-18T10:00:04Z'), reader: {} });
+  assert.deepEqual(sessionOf(w).agents.map((a) => [a.id, a.toolUseId]), [['real', 'tu_x']]);
+  assert.equal(w.counts.agents, 1);
+});

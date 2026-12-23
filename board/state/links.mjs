@@ -15,6 +15,7 @@
 //
 // Everything is untrusted input: bad shapes are skipped, nothing throws.
 
+import { eventPrUrls } from '../../lib/normalize.mjs';
 import { isRunId } from '../../lib/runid.mjs';
 
 export const RULES = [
@@ -298,7 +299,7 @@ export function linkedPrUrls(opts) {
       const ev = obj(e);
       const d = obj(ev.data);
       const ts = ms(ev.ts, NaN);
-      for (const u of arr(d.pr_urls)) note(u, ts);
+      for (const u of eventPrUrls(ev.type, d)) note(u, ts);
       if (ev.type === 'prompt') note(d.prompt, ts);
     }
   } catch {

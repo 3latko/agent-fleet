@@ -6,6 +6,7 @@ import { createState, startLiveOverlay, runDetails, runDir, parseJsonl } from '.
 import { isRunId } from '../lib/runid.mjs';
 import { listAgents } from '../lib/agents.mjs';
 import { registerPrs } from './routes-prs.mjs';
+import { visibleState } from './state/visible.mjs';
 
 export const SSE_MIN_GAP_MS = 500;
 export const PING_MS = 25000;
@@ -54,7 +55,10 @@ export async function register(ctx) {
   const prs = registerPrs(ctx, state);
   stops.push(prs.stop);
 
-  addRoute('GET', '/api/state', (req, res) => sendJson(res, 200, state.get()));
+  const shownState = () => visibleState(state.get(), now(), config);
+  const rowIds = (v) => v.groups.flatMap((g) => g.sessions.flatMap((s) => [s, ...s.agents].map((r) => (r.hidden ? '-' : '') + r.id))).join();
+
+  addRoute('GET', '/api/state', (req, res) => sendJson(res, 200, shownState()));
   addRoute('GET', '/api/agents', (req, res) => sendJson(res, 200, { agents: listAgents() }));
 
   addRoute('GET', '/api/stream', (req, res) => {
@@ -68,11 +72,16 @@ export async function register(ctx) {
     clients++;
     let lastSent = now();
     let timer = null;
+    let sentRows = '';
+    const push = (value) => {
+      sentRows = rowIds(value);
+      send('state', value);
+    };
     const sendState = () => {
       timer = null;
       lastSent = now();
       try {
-        send('state', state.get());
+        push(shownState());
       } catch {
         // a broken state build must not kill the stream
       }
@@ -84,12 +93,21 @@ export async function register(ctx) {
       else timer = setTimeout(sendState, wait);
     };
     send('boot', { bootId });
-    send('state', state.get());
+    push(shownState());
     send('prs', prs.payload());
     const unsub = subscribe(onChange);
     const unlive = state.onLive(onChange);
     const unprs = prs.attach(send);
-    const ping = setInterval(() => res.write(': ping\n\n'), PING_MS);
+    // rows also age out while nothing happens, so look again on every ping
+    const ping = setInterval(() => {
+      res.write(': ping\n\n');
+      try {
+        const value = shownState();
+        if (rowIds(value) !== sentRows) push(value);
+      } catch {
+        // a broken state build must not kill the stream
+      }
+    }, PING_MS);
     let closed = false;
     const cleanup = () => {
       if (closed) return;

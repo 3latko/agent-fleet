@@ -193,7 +193,7 @@ test('linkedPrUrls: sources, uniqueness, window edges', () => {
     { kind: 'delegation_done', ts: iso(NOW - 7 * day - 1), prUrls: [u(3)] }, // 1 ms older: out
   ]]];
   const events = [
-    ev('tool.post', { ts: iso(NOW - day), pr_urls: [u(4)] }),
+    ev('tool.post', { ts: iso(NOW - day), git_push: true, pr_urls: [u(4)] }),
     ev('prompt', { ts: iso(NOW - 3 * day), prompt: `see ${u(5)}/files and https://example.com/a/b/pull/9 ${u(5)}` }),
     ev('stop', { ts: iso(NOW - 1000), pr_urls: [u(6)] }),
   ];

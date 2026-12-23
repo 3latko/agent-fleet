@@ -33,11 +33,14 @@
 // A resumed agent sends agent.start again under the same id: that reopens it, and an earlier stop or
 // end of its parent call no longer counts.
 //
+// An agent with no type whose only event is agent.stop is left out.
+//
 // Parent link: the agent's `<agent_transcript_path minus .jsonl>.meta.json` `toolUseId` matched to an
 // Agent tool.pre `tool_use_id`; else the oldest unused Agent call in the same session from 10 min
 // before to 2 s after the agent's first event. Each call links at most one agent.
 
 import { DEFAULT_CONFIG } from '../../lib/config.mjs';
+import { eventPrUrls } from '../../lib/normalize.mjs';
 import { usageFromTranscript, costUsd, turnCostUsd } from '../../lib/cost.mjs';
 
 const ATTENTION = new Set([
@@ -199,9 +202,7 @@ export function buildWork(events, opts = {}) {
     if (str(e.model) && !agentId) s.model = e.model;
     if (!agentId && str(data.transcript_path)) s.transcriptPath = data.transcript_path;
     else if (agentId && str(data.transcript_path) && !s.transcriptPath) s.transcriptPath = data.transcript_path;
-    if (Array.isArray(data.pr_urls)) {
-      for (const u of data.pr_urls) if (str(u) && !s.prUrls.includes(u)) s.prUrls.push(u);
-    }
+    for (const u of eventPrUrls(e.type, data)) if (str(u) && !s.prUrls.includes(u)) s.prUrls.push(u);
     if (str(data.run_id) && !s.runIds.includes(data.run_id)) s.runIds.push(data.run_id);
     if (str(data.file_path) && !s.filePaths.includes(data.file_path)) s.filePaths.push(data.file_path);
 
@@ -315,8 +316,11 @@ export function buildWork(events, opts = {}) {
     const liveInfo = live.get(s.id) || null;
     const liveWaiting = !!(liveInfo && liveInfo.status === 'waiting');
 
+    // Claude Code's own background calls (the next-message suggestion, the compaction summary) send
+    // only a SubagentStop with no agent type. They aren't helpers, so they get no row or link.
+    const helper = (a) => a.type || a.events.some((e) => e.type !== 'agent.stop');
     // Parent links: meta first, then time fallback.
-    const agentList = [...s.agents.values()].sort((x, y) => x.firstTs - y.firstTs);
+    const agentList = [...s.agents.values()].filter(helper).sort((x, y) => x.firstTs - y.firstTs);
     const links = new Map(); // agentId → call
     for (const a of agentList) {
       if (!a.transcriptPath) continue;

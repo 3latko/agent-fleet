@@ -266,6 +266,7 @@ Chosen app stored in localStorage + `~/.fleet/chat-app.json`.
 {
   "port": 8790,
   "staleSeconds": 180,
+  "hideAfterMinutes": 30,
   "defaultAnswerMode": "editor",
   "github": { "enabled": true, "hosts": ["github.com"], "pollSeconds": 90,
               "teamScanMinutes": 5, "maxTeamRepos": 25, "staleDays": 14,
