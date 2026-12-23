@@ -47,6 +47,12 @@ test('manifests parse and names match', () => {
   assert.equal(market.plugins[0].name, plugin.name);
 });
 
+// With a fixed version, `claude plugin update` keeps the old copy however far main has moved (D44).
+test('neither manifest pins a plugin version', () => {
+  assert.equal(readJson('.claude-plugin/plugin.json').version, undefined);
+  assert.equal(readJson('.claude-plugin/marketplace.json').plugins[0].version, undefined);
+});
+
 test('agents, skills and output styles have name and description', () => {
   for (const { path } of listFiles()) {
     const fm = parseFrontmatter(readFileSync(path, 'utf8'));

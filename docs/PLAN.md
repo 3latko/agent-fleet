@@ -80,6 +80,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D41 | **Inactive rows drop off the board**, asked for by the user on 2026-12-23. A session or agent with no event for `hideAfterMinutes` (default 30, `0` never) is left out of the page and its header counts. Running and waiting ones stay. Only the page's copy is trimmed (`board/state/visible.mjs`): PR linking, run details and today's cost use everything. The page can bring hidden rows back: the last 24 hours' (not the calendar day, which is empty just after midnight), or all agents of one session. |
 | D42 | **Which PR addresses count**, fixed on 2026-12-23 after a made-up one from a test file showed on a session. A prompt or reply naming a PR counts. Tool output counts only from a command or tool that works with PRs (`git push`, `gh pr`, `fleet run pr` or `status`, `fleet ci-wait`, a PR connector, a helper's report). |
 | D43 | **Rows keep their place on the board**, asked for by the user on 2026-12-23. Folders and sessions sort by the user's last prompt, close to Claude Code's sidebar (by folder, last updated). Tool activity and automatic prompts move nothing. Running and waiting subagents come first in their session, then the rest, latest start or resume first in each part. |
+| D44 | **The plugin has no version number**, decided by the user on 2026-12-23. `plugin.json` and the marketplace entry leave `version` out, so Claude Code uses the commit as the version and every commit on main is an update. With a fixed version, `claude plugin update` said "already at the latest version" and kept the old copy. A test keeps it out. |
 
 **Open, with a proposed default:**
 
@@ -94,7 +95,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 
 ```
 agent-fleet/
-  .claude-plugin/plugin.json       name, version, description, author, license, repository
+  .claude-plugin/plugin.json       name, description, author, license, repository (no version, D44)
   .claude-plugin/marketplace.json  {"name":"agent-fleet","owner":{…},"plugins":[{"name":"agent-fleet","source":"./"}]}
   output-styles/orchestrator.md
   agents/      scout · builder · reviewer (.md)
