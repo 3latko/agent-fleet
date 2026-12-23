@@ -87,9 +87,9 @@ export function createPluginCheck({ config, now = Date.now, env = process.env, g
     const [, owner, name] = REPO.exec(repo);
     const query = `query { repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { defaultBranchRef { target { oid } } } }`;
     return new Promise((resolve, reject) => {
-      execFile(cmd, [...ghPrefix, 'api', 'graphql', '-f', `query=${query}`], { env, timeout: 30000 }, (err, stdout, stderr) => {
+      execFile(cmd, [...ghPrefix, 'api', 'graphql', '--hostname', 'github.com', '-f', `query=${query}`], { env, timeout: 30000 }, (err, stdout, stderr) => {
         if (err?.code === 'ENOENT') return reject(new Error('gh is not installed or not on PATH'));
-        if (err) return reject(new Error(shortMessage(stderr || err.message)));
+        if (err) return reject(new Error(shortMessage(stderr || err.message).replaceAll(homedir(), '~')));
         let oid = null;
         try {
           oid = JSON.parse(stdout)?.data?.repository?.defaultBranchRef?.target?.oid;
@@ -143,7 +143,7 @@ export function createPluginCheck({ config, now = Date.now, env = process.env, g
   function run(bin, args) {
     return new Promise((resolve, reject) => {
       // cwd: the home folder, so no project's settings apply to the update
-      const options = { cwd: homedir(), env: { ...env, FLEET_CHILD: '1' }, timeout: STEP_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 };
+      const options = { cwd: homedir(), env: { ...env, FLEET_CHILD: '1' }, timeout: STEP_TIMEOUT_MS, killSignal: 'SIGKILL', maxBuffer: 4 * 1024 * 1024 };
       const child = execFile(bin, args, options, (err, stdout, stderr) => {
         if (!err) return resolve();
         reject(new Error(err.code === 'ENOENT' ? 'claude not found; set FLEET_CLAUDE' : failureText(err, stdout, stderr)));
