@@ -162,7 +162,7 @@ Tree rebuilt from all events on each change: **group → session → agents → 
 **Session**
 - Label: live name (`claude agents --json`) → transcript `custom-title` (/rename) → `ai-title` → first prompt (80 ch) → `session <id8>`.
 - Repo: from edited file paths walked up to `.git` (worktree → main repo), not from cwd.
-- Group: one per cwd. Sort newest first.
+- Group: one per cwd. Groups and sessions sort by the user's last prompt, newest first, so work in progress moves nothing. Agents: running and waiting first, then the rest; latest start or resume first in each part. A resumed agent (a second `agent.start`) is running again.
 - Status: `done` (ended, no running agents) · `waiting` (open question or attention) · `running` (turn open; `stale` if quiet) · `idle` (agents still live) · `done`.
 - Attention: `notify` with `permission_prompt`, `agent_needs_input`, `elicitation_dialog`, `elicitation_url_dialog`. Cleared by next prompt / tool call / Stop.
 - Live overlay: every 15 s `claude agents --json` (`{sessionId, name, status}`); ignore snapshots >60 s; live `waiting` adds attention.

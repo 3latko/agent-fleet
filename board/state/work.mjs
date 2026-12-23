@@ -3,12 +3,12 @@
 // (`lines(path)`, `json(path)`, `repoOf(filePath)`; each optional, may return null, never trusted).
 //
 // Output shape (all times are epoch ms numbers):
-//   groups: [{cwd, name, lastTs, sessions: [Session]}]   newest activity first
+//   groups: [{cwd, name, lastTs, sessions: [Session]}]   last prompt first
 //   Session: {id, hostSessionId, cwd, label, repos[], status, attention, live, startedAt, lastTs,
 //             endedAt, model, prUrls[≤10], runIds[], lastMessage, cost{usd,unpriced[]},
-//             context{tokens, turnUsd}, agents: [Agent]}   sessions newest first
+//             context{tokens, turnUsd}, agents: [Agent]}   last prompt first
 //   Agent:   {id, sessionId, label, type, model, status, toolUseId, runId, attention, startedAt,
-//             lastTs, stoppedAt, lastMessage, cost{usd,unpriced[]}}   oldest first
+//             lastTs, stoppedAt, lastMessage, cost{usd,unpriced[]}}   running and waiting first, latest start or resume first
 //   counts:  {sessions, running, waiting, stale, idle, done, agents, agentsRunning, costTodayUsd}
 //
 // Session status (first rule that matches):
@@ -30,6 +30,9 @@
 //   stale    no event for `staleSeconds`, unless a Bash call inside the agent is open for at most 12 min
 //   running  otherwise
 //
+// A resumed agent sends agent.start again under the same id: that reopens it, and an earlier stop or
+// end of its parent call no longer counts.
+//
 // Parent link: the agent's `<agent_transcript_path minus .jsonl>.meta.json` `toolUseId` matched to an
 // Agent tool.pre `tool_use_id`; else the oldest unused Agent call in the same session from 10 min
 // before to 2 s after the agent's first event. Each call links at most one agent.
@@ -48,6 +51,9 @@ const LIVE_MAX_AGE_MS = 60 * 1000;
 const FALLBACK_BEFORE_MS = 10 * 60 * 1000;
 const FALLBACK_AFTER_MS = 2000;
 const PR_CAP = 10;
+const ACTIVE = new Set(['running', 'waiting']);
+// Claude Code also sends these as prompts (a helper finished, an app event, another agent's message); the user didn't write them.
+const AUTO_PROMPT = /^\s*<[a-z-]+-(notification|event|message)\b/;
 
 const str = (v) => (typeof v === 'string' && v ? v : null);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -124,6 +130,7 @@ function newAgent(id, sessionId) {
     events: [],
     firstTs: Infinity,
     lastTs: 0,
+    startTs: 0,
     type: null,
     model: null,
     transcriptPath: null,
@@ -162,6 +169,7 @@ export function buildWork(events, opts = {}) {
         cwd: null,
         firstTs: t,
         lastTs: t,
+        lastPromptTs: null,
         startedAt: null,
         endedAt: null,
         ended: false,
@@ -227,6 +235,7 @@ export function buildWork(events, opts = {}) {
       case 'prompt':
         s.ended = false;
         s.turnOpen = true;
+        if (!AUTO_PROMPT.test(str(data.prompt) || '')) s.lastPromptTs = t;
         s.attention = false;
         if (!s.firstPrompt && str(data.prompt)) s.firstPrompt = data.prompt;
         break;
@@ -236,6 +245,11 @@ export function buildWork(events, opts = {}) {
         if (str(data.last_assistant_message)) s.lastMessage = data.last_assistant_message;
         break;
       case 'agent.start':
+        if (a) {
+          a.startTs = t;
+          a.stopped = false;
+          a.stoppedAt = null;
+        }
         break;
       case 'agent.stop':
         if (a) {
@@ -259,6 +273,7 @@ export function buildWork(events, opts = {}) {
             ts: t,
             used: false,
             ended: null,
+            endedTs: 0,
           });
         }
         break;
@@ -271,7 +286,10 @@ export function buildWork(events, opts = {}) {
           if (a) a.openBash.delete(toolId);
           const c = !agentId ? s.calls.find((x) => x.toolUseId === toolId) : null;
           // A background Agent call returns at launch, so its tool.post doesn't mean the agent is done.
-          if (c && (e.type === 'tool.fail' || !(c.background || data.background === true))) c.ended = e.type === 'tool.fail' ? 'fail' : 'post';
+          if (c && (e.type === 'tool.fail' || !(c.background || data.background === true))) {
+            c.ended = e.type === 'tool.fail' ? 'fail' : 'post';
+            c.endedTs = t;
+          }
         }
         break;
       case 'notify':
@@ -328,9 +346,10 @@ export function buildWork(events, opts = {}) {
 
     const agents = agentList.map((a) => {
       const call = links.get(a.id) || null;
+      const ended = call && call.endedTs >= a.startTs ? call.ended : null;
       let status;
-      if (call && call.ended === 'fail') status = 'failed';
-      else if (a.stopped || (call && call.ended === 'post')) status = 'done';
+      if (ended === 'fail') status = 'failed';
+      else if (a.stopped || ended === 'post') status = 'done';
       else if (s.ended) status = 'stopped';
       else if (a.attention) status = 'waiting';
       else if (now - a.lastTs > staleMs && !openBash(a.openBash, now)) status = 'stale';
@@ -355,6 +374,9 @@ export function buildWork(events, opts = {}) {
         cost: ac.cost,
       };
     });
+
+    const ranAt = (row) => s.agents.get(row.id).startTs || s.agents.get(row.id).firstTs;
+    agents.sort((x, y) => ACTIVE.has(y.status) - ACTIVE.has(x.status) || ranAt(y) - ranAt(x));
 
     for (const c of s.calls) {
       if (c.runId && !s.runIds.includes(c.runId)) s.runIds.push(c.runId);
@@ -422,8 +444,11 @@ export function buildWork(events, opts = {}) {
     g.sessions.push(row);
     g.lastTs = Math.max(g.lastTs, row.lastTs);
   }
-  const groups = [...byCwd.values()].sort((a, b) => b.lastTs - a.lastTs);
-  for (const g of groups) g.sessions.sort((a, b) => b.lastTs - a.lastTs);
+  // Ordered by the user's last prompt, not the last event, so rows don't jump while sessions work.
+  const orderTs = (row) => sessions.get(row.id).lastPromptTs ?? sessions.get(row.id).firstTs;
+  const newest = (a, b) => orderTs(b) - orderTs(a);
+  for (const g of byCwd.values()) g.sessions.sort(newest);
+  const groups = [...byCwd.values()].sort((a, b) => newest(a.sessions[0], b.sessions[0]));
 
   const counts = {
     sessions: 0, running: 0, waiting: 0, stale: 0, idle: 0, done: 0,

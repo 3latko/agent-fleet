@@ -63,9 +63,9 @@ test('three parallel agents: meta links plus one time-fallback link', () => {
   assert.equal(byId['ag-0001-aaa'].toolUseId, 'tu_a');
   assert.equal(byId['ag-0001-aaa'].runId, 'r-20261218-demo');
   assert.ok(s.agents.every((a) => a.status === 'done'));
-  assert.deepEqual(s.agents.map((a) => a.id), ['ag-0004-ddd', 'ag-0003-ccc', 'ag-0001-aaa', 'ag-0002-bbb'], 'oldest first');
+  assert.deepEqual(s.agents.map((a) => a.id), ['ag-0002-bbb', 'ag-0001-aaa', 'ag-0003-ccc', 'ag-0004-ddd'], 'newest first');
   assert.deepEqual(s.runIds, ['r-20261218-demo']);
-  assert.equal(s.agents[1].model, 'claude-sonnet-5-5', 'model from transcript');
+  assert.equal(byId['ag-0003-ccc'].model, 'claude-sonnet-5-5', 'model from transcript');
   assert.ok(s.agents.every((a) => a.cost.usd > 0));
   assert.ok(s.cost.usd > s.agents.reduce((n, a) => n + a.cost.usd, 0), 'session cost includes main transcript');
   assert.equal(s.status, 'idle');
@@ -78,7 +78,7 @@ test('meta link wins over time order; a call links at most one agent', () => {
   const s = sessionOf(buildWork(f.events, { now: Date.parse(f.now), reader: readerFor(noMeta) }));
   const tus = s.agents.map((a) => a.toolUseId);
   assert.equal(new Set(tus).size, 4);
-  assert.equal(s.agents[0].toolUseId, 'tu_a');
+  assert.equal(s.agents.find((a) => a.id === 'ag-0004-ddd').toolUseId, 'tu_a');
 });
 
 test('fallback ignores calls more than 10 min before the agent or later than 2 s after', () => {
@@ -236,7 +236,7 @@ test('repos come from edited file paths (worktrees collapse to the main repo), n
   assert.deepEqual(none.repos, []);
 });
 
-test('groups: one per cwd, newest activity first; sessions newest first', () => {
+test('groups: one per cwd, last prompt first; sessions too', () => {
   const evs = [
     ev('2026-12-18T10:00:00Z', 'prompt', { sessionId: 's-old', cwd: '/g/one' }),
     ev('2026-12-18T10:05:00Z', 'prompt', { sessionId: 's-new', cwd: '/g/two' }),
@@ -247,6 +247,42 @@ test('groups: one per cwd, newest activity first; sessions newest first', () => 
   assert.deepEqual(w.groups.map((g) => g.cwd), ['/g/one', '/g/two']);
   assert.deepEqual(w.groups[0].sessions.map((s) => s.id), ['s-mid', 's-oldest', 's-old']);
   assert.equal(w.groups[0].name, 'one');
+});
+
+test('order: tool activity and automatic prompts move nothing; active agents come first', () => {
+  const evs = [
+    ev('2026-12-18T10:00:00Z', 'prompt', { sessionId: 's-a', cwd: '/g/a' }),
+    ev('2026-12-18T10:01:00Z', 'prompt', { sessionId: 's-b', cwd: '/g/b' }),
+    ev('2026-12-18T10:02:00Z', 'agent.start', { sessionId: 's-a', cwd: '/g/a', agentId: 'one', agentType: 'x' }),
+    ev('2026-12-18T10:02:10Z', 'agent.start', { sessionId: 's-a', cwd: '/g/a', agentId: 'two', agentType: 'x' }),
+    ev('2026-12-18T10:02:20Z', 'agent.start', { sessionId: 's-a', cwd: '/g/a', agentId: 'three', agentType: 'x' }),
+    ev('2026-12-18T10:02:30Z', 'agent.stop', { sessionId: 's-a', cwd: '/g/a', agentId: 'one', agentType: 'x' }),
+    ev('2026-12-18T10:02:40Z', 'prompt', { sessionId: 's-a', cwd: '/g/a', prompt: '<task-notification>done</task-notification>' }),
+  ];
+  const w = buildWork(evs, { now: Date.parse('2026-12-18T10:03:00Z'), reader: {} });
+  assert.deepEqual(w.groups.map((g) => g.cwd), ['/g/b', '/g/a']);
+  assert.deepEqual(w.groups[1].sessions[0].agents.map((a) => a.id), ['three', 'two', 'one']);
+});
+
+test('a resumed agent runs again, then is done again and sorts by its last run', () => {
+  const ag = (ts, type, agentId, o = {}) => ev(`2026-12-18T10:${ts}Z`, type, { agentId, agentType: 'x', ...o });
+  const evs = [
+    ev('2026-12-18T10:00:00Z', 'tool.pre', { tool_name: 'Agent', tool_use_id: 'c1', description: 'build' }),
+    ag('00:01', 'agent.start', 'build'),
+    ag('01:00', 'agent.stop', 'build'),
+    ag('01:00.1', 'tool.post', 'build', { tool_name: 'Read', tool_use_id: 'late' }),
+    ev('2026-12-18T10:01:01Z', 'tool.post', { tool_name: 'Agent', tool_use_id: 'c1' }),
+    ag('02:00', 'agent.start', 'review'),
+    ag('03:00', 'agent.stop', 'review'),
+    ag('04:00', 'agent.start', 'build'),
+    ag('05:00', 'agent.stop', 'build'),
+  ];
+  const at = (n, now) => sessionOf(buildWork(evs.slice(0, n), { now: Date.parse(`2026-12-18T10:${now}Z`), reader: {} })).agents;
+  assert.deepEqual(at(7, '03:10').map((a) => [a.id, a.status]), [['review', 'done'], ['build', 'done']]);
+  const again = at(8, '04:10');
+  assert.deepEqual(again.map((a) => [a.id, a.status]), [['build', 'running'], ['review', 'done']]);
+  assert.equal(again[0].stoppedAt, null);
+  assert.deepEqual(at(9, '05:10').map((a) => [a.id, a.status]), [['build', 'done'], ['review', 'done']]);
 });
 
 test('liveAgents: fresh snapshot sets label and waiting; one older than 60 s is ignored', () => {
