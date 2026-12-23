@@ -255,6 +255,8 @@ Chosen app stored in localStorage + `~/.fleet/chat-app.json`.
 | GET | `/api/runs/:id`, `/api/runs/:id/text/:brief\|result/:seq` | RUN / BRIEF |
 | GET | `/api/prs` | `{status, prs, sections, needs, feed, me}` |
 | POST | `/api/prs/refresh` · `/feed/read\|clear` · `/needs/dismiss\|restore` | PR actions |
+| GET | `/api/plugin` | `{state, installed, latest, reason?, error?, updated?, restartBoard?}`; state: current, outdated, updating, not_installed, off, unknown |
+| POST | `/api/plugin/update` | updates the installed plugin; same-origin only, the body is ignored |
 | GET | `/api/health`, `/api/config` | misc |
 
 ---

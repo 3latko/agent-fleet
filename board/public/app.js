@@ -344,6 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   renderMenu();
   renderHeader();
+  import('/plugin.js').then((m) => m.init($('plugin'))).catch(() => {});
   import('/work.js').then(async (m) => {
     view = m;
     renderWork();

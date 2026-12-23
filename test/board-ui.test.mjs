@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { tempHome, ROOT } from './helpers.mjs';
 import { startBoard } from '../board/server.mjs';
 import { timeRange, barOf, agentName, runName } from '../board/public/work.js';
+import { pluginView } from '../board/public/plugin.js';
 import { listAgents } from '../lib/agents.mjs';
 
 const PUB = join(ROOT, 'board', 'public');
@@ -66,12 +67,28 @@ test('index.html has no inline script bodies and no style attributes', () => {
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
 });
 
-test('app.js and work.js never write HTML strings into the DOM', () => {
-  for (const f of ['app.js', 'work.js']) {
+test('app.js, work.js and plugin.js never write HTML strings into the DOM', () => {
+  for (const f of ['app.js', 'work.js', 'plugin.js']) {
     const js = readFileSync(join(PUB, f), 'utf8');
     assert.doesNotMatch(js, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, f);
     assert.doesNotMatch(js, /https?:\/\/(?!github\.com\/)/, f);
   }
+});
+
+test('the plugin line has a button only when the copy is behind', () => {
+  const states = ['current', 'not_installed', 'off', 'unknown'];
+  for (const state of states) assert.equal(pluginView({ state, reason: 'r' }).button, undefined, state);
+  assert.equal(pluginView({ state: 'current' }).text, 'plugin up to date');
+  assert.equal(pluginView({ state: 'unknown', reason: 'gh is not installed' }).text, 'plugin not checked: gh is not installed');
+  assert.equal(pluginView({ state: 'outdated' }).button, 'Update plugin');
+  assert.deepEqual(
+    [pluginView({ state: 'outdated', error: 'no network' })].map((v) => [v.button, v.error]),
+    [['Retry update', 'Update failed: no network']],
+  );
+  assert.equal(pluginView({ state: 'updating' }).busy, true);
+  assert.match(pluginView({ state: 'current', updated: true }).text, /Start a new chat; running chats keep the old copy\.$/);
+  assert.match(pluginView({ state: 'current', updated: true, restartBoard: true }).text, /Restart the board\.$/);
+  assert.deepEqual(pluginView(null), {});
 });
 
 const MIN = 60 * 1000;
