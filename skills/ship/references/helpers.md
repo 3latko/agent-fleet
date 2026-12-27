@@ -26,6 +26,7 @@ worktree: <absolute path>             (builder, reviewer)
 branch: <branch>                      (builder)
 files: <path>, <path>                 (builder: the only files it may change)
 acceptance: <command> ; <command>     (builder: these decide whether it is done)
+synced: stale base, user agreed       (builder: only after the user accepted --allow-stale and you ran sync with it)
 decisions: D1 <text> | D2 <text>
 policy: <path inside the worktree, or "defaults">   (reviewer only)
 ```

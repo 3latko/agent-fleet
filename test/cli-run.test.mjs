@@ -447,3 +447,18 @@ test('sync never moves the main checkout, even when the run folder is not a work
   assert.match(r.stderr, /is not the run's worktree/);
   assert.equal(g('rev-parse', 'HEAD'), before);
 });
+
+test('sync refuses to move over an uncommitted edit, also with merge.autostash on', async (t) => {
+  const { push } = withRemote(t);
+  g('config', 'merge.autostash', 'true');
+  const id = await runGoal('autostash');
+  const file = join(repo, '.worktrees', id, 'README.md');
+  writeFileSync(file, 'mine\n');
+  const before = headOf(id);
+  push('README.md');
+  const r = await sync(id);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /cannot fast-forward/);
+  assert.equal(readFileSync(file, 'utf8'), 'mine\n');
+  assert.equal(headOf(id), before);
+});
