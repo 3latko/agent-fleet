@@ -417,7 +417,7 @@ function checkFleet(who, args) {
   const [group, sub] = args.filter((t) => !t.startsWith('-'));
   if (who === 'main' || group !== 'run') return null;
   if (sub === 'pr' || sub === 'approve-push') return `Only the main chat runs fleet run ${sub}.`;
-  if (sub === 'commit' && who !== 'builder') return `The ${who} is read-only: no fleet run commit.`;
+  if ((sub === 'commit' || sub === 'sync') && who !== 'builder') return `The ${who} is read-only: no fleet run ${sub}.`;
   return null;
 }
 

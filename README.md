@@ -73,7 +73,8 @@ brief has a list; `--allow-file` lets one through), and the approval in `ask` mo
 
 `bin/fleet <subcommand>`; `node bin/fleet <subcommand> --help` prints the usage.
 
-- `fleet run new "<goal>" [--repo <path>] [--issue <ref>] [--workflow ship|discuss]`: make a run, its worktree and its branch.
+- `fleet run new "<goal>" [--repo <path>] [--issue <ref>] [--workflow ship|discuss] [--allow-stale]`: fetch the base branch from `origin`, then make a run, its worktree and its branch from it. A failed fetch stops it; `--allow-stale` goes on with the last fetched copy. Without an `origin` remote it uses the local branch and warns.
+- `fleet run sync <run> [--allow-stale]`: run before building. It fetches the base, fast-forwards a run branch that has no commits of its own, and brings back a missing worktree. It never rewrites commits.
 - `fleet run list`: the runs that haven't ended.
 - `fleet run commit <run> -m "<subject>" [--body-file <f>] -- <file>...`: run the checks and commit the named files.
 - `fleet run pr <run> --title "<t>" --body-file <f> [--allow-file <path>]... [--check]`: check the work, push the run branch and open or update the PR. `--allow-file` (repeatable) lets a file outside the brief's list through; it is journaled and named in the PR body.

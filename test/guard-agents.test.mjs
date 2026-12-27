@@ -229,6 +229,8 @@ tc('scout: shares the read-only rules', async () => {
   }
   for (const c of ['git log --oneline -5', 'gh pr view 1', 'fleet run status r']) await allowed(SCOUT, c);
   await denied(REVIEWER, 'fleet run pr r --title t --body-file b');
+  await denied(SCOUT, 'fleet run sync r');
+  await denied(REVIEWER, 'fleet run sync r');
   await denied(REVIEWER, 'node /plugin/bin/fleet run approve-push r');
 });
 

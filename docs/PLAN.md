@@ -81,6 +81,7 @@ The IDs stay fixed. Tasks and briefs refer to them.
 | D42 | **Which PR addresses count**, fixed on 2026-12-23 after a made-up one from a test file showed on a session. A prompt or reply naming a PR counts. Tool output counts only from a command or tool that works with PRs (`git push`, `gh pr`, `fleet run pr` or `status`, `fleet ci-wait`, a PR connector, a helper's report). |
 | D43 | **Rows keep their place on the board**, asked for by the user on 2026-12-23. Folders and sessions sort by the user's last prompt, close to Claude Code's sidebar (by folder, last updated). Tool activity and automatic prompts move nothing. Running and waiting subagents come first in their session, then the rest, latest start or resume first in each part. |
 | D44 | **The plugin has no version number**, decided by the user on 2026-12-23. `plugin.json` and the marketplace entry leave `version` out, so Claude Code uses the commit as the version and every commit on main is an update. With a fixed version, `claude plugin update` said "already at the latest version" and kept the old copy. A test keeps it out. The board shows when the installed commit differs from the head of the repo's default branch, any commit counting, and its button runs `claude plugin marketplace update` then `claude plugin update`. It is the only thing on the page that changes what is installed, so it takes nothing from the request and answers only the board's own origin. |
+| D45 | **A build starts from the latest base in its own worktree**, asked for by the user on 2026-12-27. `fleet run new` fetches `origin/<base>` and branches from it, not from the local branch. `fleet run sync`, run after the plan's yes and on resume, fetches again, fast-forwards a run branch with no commits of its own, and brings back a missing worktree. A branch with commits is reported as behind and left alone. A failed fetch stops both unless `--allow-stale`; with no `origin` remote the local branch is used with a warning. |
 
 **Open, with a proposed default:**
 
@@ -240,7 +241,8 @@ Output is short, and the exit codes are as listed. Every subcommand supports `--
 
 | Command | Does | Exit |
 |---|---|---|
-| `fleet run new "<goal>" [--repo <path>] [--issue ref] [--workflow ship|discuss]` | Make a run ID (D17) and the run folder, write the first journal line (same as `fleet journal start`), then create the branch `agent/run-<id>` from the base and its worktree (D9). Print `run id`, `run dir`, `repo`, `worktree`, `branch`, `policy`, one per line, in brief format. `--workflow discuss` makes no branch or worktree and prints `worktree: none`. | 0 / 1 |
+| `fleet run new "<goal>" [--repo <path>] [--issue ref] [--workflow ship|discuss]` | Make a run ID (D17) and the run folder, write the first journal line (same as `fleet journal start`), then create the branch `agent/run-<id>` from the fetched base (D45) and its worktree (D9). Print `run id`, `run dir`, `repo`, `worktree`, `branch`, `policy`, one per line, in brief format. `--workflow discuss` makes no branch or worktree and prints `worktree: none`. | 0 / 1 |
+| `fleet run sync <run> [--allow-stale]` | Fetch the base, fast-forward a run branch with no commits of its own, bring back a missing worktree (D45). | 0 / 1 |
 | `fleet run approve-push <run>` | Write `push-approved`, and journal a `step push approved`. | 0 |
 | `fleet run list` | One line per run that hasn't ended: id, goal, last step, PR. | 0 |
 | `fleet run status <run>` | Print the last steps and the PR URL. | 0 |

@@ -317,3 +317,11 @@ test('list shows open runs newest first', async () => {
   r = await runCli(['run', 'list'], env());
   assert.doesNotMatch(r.stdout, /Second goal/);
 });
+
+test('the gate says loudly when it could not fetch the base', async () => {
+  await committed();
+  g(repo, 'remote', 'set-url', 'origin', join(tools, 'nowhere'));
+  const r = await pr('--check');
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /WARNING: fetch of main failed/);
+});
