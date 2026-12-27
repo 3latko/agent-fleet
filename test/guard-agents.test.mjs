@@ -231,6 +231,9 @@ tc('scout: shares the read-only rules', async () => {
   await denied(REVIEWER, 'fleet run pr r --title t --body-file b');
   await denied(SCOUT, 'fleet run sync r');
   await denied(REVIEWER, 'fleet run sync r');
+  await allowed(BUILDER, 'fleet run sync r');
+  await denied(BUILDER, 'fleet run sync r --allow-stale');
+  await denied(BUILDER, 'node /plugin/bin/fleet run new x --allow-stale=1');
   await denied(REVIEWER, 'node /plugin/bin/fleet run approve-push r');
 });
 

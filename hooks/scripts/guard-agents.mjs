@@ -416,6 +416,7 @@ function checkGh(who, argv, cwd) {
 function checkFleet(who, args) {
   const [group, sub] = args.filter((t) => !t.startsWith('-'));
   if (who === 'main' || group !== 'run') return null;
+  if (args.some((t) => t.startsWith('--allow-stale'))) return 'Only the user can accept a stale base: return blocked and say the fetch failed.';
   if (sub === 'pr' || sub === 'approve-push') return `Only the main chat runs fleet run ${sub}.`;
   if ((sub === 'commit' || sub === 'sync') && who !== 'builder') return `The ${who} is read-only: no fleet run ${sub}.`;
   return null;

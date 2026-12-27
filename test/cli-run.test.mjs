@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -373,4 +373,77 @@ test('sync refuses a run without a worktree', async () => {
   const r = await sync(field(d.stdout, 'run id'));
   assert.equal(r.code, 1);
   assert.match(r.stderr, /has no worktree/);
+});
+
+test('sync never overwrites an ignored file that the new base tracks', async (t) => {
+  const { push } = withRemote(t);
+  writeFileSync(join(repo, '.git', 'info', 'exclude'), '.env\n');
+  const id = await runGoal('ignored file');
+  const env_ = join(repo, '.worktrees', id, '.env');
+  writeFileSync(env_, 'mine');
+  const before = headOf(id);
+  push('.env');
+  const r = await sync(id);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /cannot fast-forward/);
+  assert.equal(readFileSync(env_, 'utf8'), 'mine');
+  assert.equal(headOf(id), before);
+});
+
+test('sync refuses to restore a branch from an older copy on origin', async (t) => {
+  withRemote(t);
+  const id = await runGoal('older copy');
+  const branch = `agent/run-${id}`;
+  const wt = join(repo, '.worktrees', id);
+  commitIn(wt, 'one.txt');
+  g('push', '-q', 'origin', branch);
+  const last = commitIn(wt, 'two.txt');
+  const { appendEvent } = await import('../lib/journal.mjs');
+  appendEvent(id, 'step', { step: 'commit', status: 'done', note: `${last.slice(0, 7)} chore: two` });
+  g('worktree', 'remove', '--force', wt);
+  g('branch', '-D', branch);
+  const r = await sync(id);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, new RegExp(`does not contain ${last.slice(0, 7)}`));
+  assert.equal(g('branch', '--list', branch), '');
+  assert.ok(!existsSync(wt));
+});
+
+test('sync drops only its own record of a missing worktree', async () => {
+  const id = await runGoal('own entry');
+  const other = join(repo, '.worktrees', 'someone-else');
+  g('worktree', 'add', '-q', '-b', 'else', other, 'main');
+  rmSync(other, { recursive: true, force: true });
+  rmSync(join(repo, '.worktrees', id), { recursive: true, force: true });
+  const r = await sync(id);
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(g('worktree', 'list'), /someone-else/);
+});
+
+test('sync refuses to restore a branch when origin cannot be checked', async (t) => {
+  const { remote } = withRemote(t);
+  const id = await runGoal('offline');
+  const branch = `agent/run-${id}`;
+  g('worktree', 'remove', '--force', join(repo, '.worktrees', id));
+  g('branch', '-D', branch);
+  rmSync(remote, { recursive: true, force: true });
+  const r = await sync(id, '--allow-stale');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /origin could not be checked/);
+  assert.equal(g('branch', '--list', branch), '');
+});
+
+test('sync never moves the main checkout, even when the run folder is not a worktree', async (t) => {
+  const { push } = withRemote(t);
+  const id = await runGoal('not a worktree');
+  const wt = join(repo, '.worktrees', id);
+  g('worktree', 'remove', '--force', wt);
+  mkdirSync(wt);
+  g('checkout', '-q', `agent/run-${id}`);
+  const before = g('rev-parse', 'HEAD');
+  push('later.txt');
+  const r = await sync(id);
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /is not the run's worktree/);
+  assert.equal(g('rev-parse', 'HEAD'), before);
 });
